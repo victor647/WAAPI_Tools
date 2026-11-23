@@ -17,8 +17,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QPushButton,
-    QRadioButton, QSizePolicy, QSpacerItem, QTableView,
-    QVBoxLayout, QWidget)
+    QRadioButton, QSizePolicy, QSpacerItem, QStatusBar,
+    QTableView, QVBoxLayout, QWidget)
 
 class Ui_MediaSize(object):
     def setupUi(self, MediaSize):
@@ -85,11 +85,6 @@ class Ui_MediaSize(object):
 
         self.xmlRow.addWidget(self.btnClearSoundBanksInfo)
 
-        self.lblSoundBanksInfoStatus = QLabel(MediaSize)
-        self.lblSoundBanksInfoStatus.setObjectName(u"lblSoundBanksInfoStatus")
-
-        self.xmlRow.addWidget(self.lblSoundBanksInfoStatus)
-
 
         self.mainLayout.addLayout(self.xmlRow)
 
@@ -109,8 +104,18 @@ class Ui_MediaSize(object):
 
         self.buttonRow.addWidget(self.btnAnalyze)
 
+        self.btnExportCsv = QPushButton(MediaSize)
+        self.btnExportCsv.setObjectName(u"btnExportCsv")
+
+        self.buttonRow.addWidget(self.btnExportCsv)
+
 
         self.mainLayout.addLayout(self.buttonRow)
+
+        self.statusbar = QStatusBar(MediaSize)
+        self.statusbar.setObjectName(u"statusbar")
+
+        self.mainLayout.addWidget(self.statusbar)
 
 
         self.retranslateUi(MediaSize)
@@ -137,10 +142,13 @@ class Ui_MediaSize(object):
         self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaSize", u"\u53ef\u9009\uff1a\u672c\u5730\u672a\u751f\u6210 Bank \u65f6\uff0c\u7528 XML \u4e2d\u7684\u6253\u5305 wem \u8def\u5f84\u8865\u5168\u5927\u5c0f", None))
         self.btnChooseSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"\u9009\u62e9...", None))
         self.btnClearSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"\u6e05\u9664", None))
-        self.lblSoundBanksInfoStatus.setText(QCoreApplication.translate("MediaSize", u"\u4ec5\u4f7f\u7528\u672c\u5730 wem", None))
 #if QT_CONFIG(tooltip)
         self.btnAnalyze.setToolTip(QCoreApplication.translate("MediaSize", u"\u6309\u5f53\u524d\u5e73\u53f0\u3001\u8bed\u8a00\u7b5b\u9009\u548c SoundBanksInfo.xml \u8bbe\u7f6e\u7edf\u8ba1\u5a92\u4f53\u8d44\u6e90\u5927\u5c0f\u3002", None))
 #endif // QT_CONFIG(tooltip)
         self.btnAnalyze.setText(QCoreApplication.translate("MediaSize", u"\u5206\u6790", None))
+#if QT_CONFIG(tooltip)
+        self.btnExportCsv.setToolTip(QCoreApplication.translate("MediaSize", u"\u628a\u5f53\u524d\u8868\u683c\u5185\u5bb9\u5bfc\u51fa\u4e3a CSV \u6587\u4ef6\u3002", None))
+#endif // QT_CONFIG(tooltip)
+        self.btnExportCsv.setText(QCoreApplication.translate("MediaSize", u"\u5bfc\u51fa CSV", None))
     # retranslateUi
 

@@ -234,22 +234,12 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="btnOptimizeSelected">
+      <widget class="QPushButton" name="btnOptimize">
        <property name="toolTip">
-        <string>只修改表格中勾选平台的 Inclusion：按子对象顺序保留各平台允许数量，其余先 unlink 再停用；未勾选的平台不受影响。</string>
+        <string>优化结果表中勾选对象在勾选平台上的 Inclusion：按子对象顺序保留各平台允许数量，其余先 unlink 再停用；勾选全部平台时，超出所有平台上限的尾部对象直接全局停用。</string>
        </property>
        <property name="text">
-        <string>优化所选平台</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="btnOptimizeAll">
-       <property name="toolTip">
-        <string>直接修改所有平台的 Inclusion：每个平台使用该平台配置的允许数量；超出所有平台上限的尾部对象直接全局停用，其余按平台先 unlink 再停用。</string>
-       </property>
-       <property name="text">
-        <string>优化全部平台</string>
+        <string>优化</string>
        </property>
       </widget>
      </item>

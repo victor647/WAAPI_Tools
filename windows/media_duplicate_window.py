@@ -20,8 +20,10 @@ from PySide6.QtWidgets import QDialog, QFileDialog, QHeaderView, QMenu, QMessage
 from libraries.multi_thread.progress_bar import ProgressBar
 from libraries.multi_thread import batch_processor
 from libraries.table_view.table_cell_data import CellSeverity
+from libraries.table_view.table_csv_export import export_table_view_csv
 from libraries.table_view.table_severity_delegate import SeverityTableDelegate
 from libraries.utils import io_utils
+from libraries.utils.text_filter import TextFilter
 from data import user_config
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import (
@@ -592,16 +594,12 @@ class DuplicateMediaSortProxyModel(QSortFilterProxyModel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.__segments: list[str] = []
+        self.__text_filter = TextFilter("")
         self.__cause_kind = ""
         self.__single_cause_only = False
 
     def set_filter(self, keyword: str):
-        self.__segments = [
-            segment.strip().casefold()
-            for segment in keyword.split(";")
-            if segment.strip()
-        ]
+        self.__text_filter = TextFilter(keyword)
         self.invalidateFilter()
 
     def set_cause_filter(self, kind: str):
@@ -635,20 +633,10 @@ class DuplicateMediaSortProxyModel(QSortFilterProxyModel):
             reason_parts = [part for part in kind_value.split("+") if part]
             if len(reason_parts) > 1:
                 return False
-        if not self.__segments:
+        if self.__text_filter.is_empty:
             return True
         search_text = model.search_text(source_row)
-        for segment in self.__segments:
-            exclude = segment.startswith("-")
-            word = segment[1:].strip() if exclude else segment
-            if not word:
-                continue
-            matched = word in search_text
-            if exclude and matched:
-                return False
-            if not exclude and not matched:
-                return False
-        return True
+        return self.__text_filter.matches_text(search_text)
 
     def lessThan(self, left: QModelIndex, right: QModelIndex) -> bool:
         left_value = left.data(Qt.ItemDataRole.UserRole)
@@ -850,6 +838,7 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.btnReparse.clicked.connect(self.reparse_current_file)
         self.btnAutoFix.clicked.connect(self.auto_fix_duplicates)
         self.btnExportJson.clicked.connect(self.export_json)
+        self.btnExportCsv.clicked.connect(self.export_csv)
         self.tblDuplicates.doubleClicked.connect(self.open_detail_for_index)
         self.tblDuplicates.customContextMenuRequested.connect(self.show_context_menu)
         self.iptFilter.textChanged.connect(self.schedule_filter)
@@ -891,46 +880,39 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
             "SoundBanksInfo.xml (SoundBanksInfo.xml);;XML 文件 (*.xml);;所有文件 (*.*)",
         )
         if not file_path:
-            self.lblStatus.setText("未选择文件。可点击「选择文件…」重新选择。")
+            self.statusbar.showMessage("未选择文件。可点击「选择文件…」重新选择。")
             return
         self.__last_file = file_path
         self.save_user_settings()
-        self.start_parsing(file_path)
+        self.iptSoundBanksInfoPath.setText(file_path)
+        self.update_platform_label(file_path)
+        self.statusbar.showMessage("已选择 SoundBanksInfo.xml，请点击「分析」")
 
     def restore_last_file(self):
         if self.__last_file and Path(self.__last_file).is_file():
-            if self.confirm_use_last_file():
-                self.start_parsing(self.__last_file)
-            else:
-                self.choose_file()
+            self.iptSoundBanksInfoPath.setText(self.__last_file)
+            self.update_platform_label(self.__last_file)
+            self.statusbar.showMessage(
+                "已载入上次的 SoundBanksInfo.xml，请点击「分析」"
+            )
             return
         if self.__last_file:
-            self.lblStatus.setText("上次打开的 SoundBanksInfo.xml 不存在，请重新选择。")
-        self.choose_file()
+            self.statusbar.showMessage(
+                "上次打开的 SoundBanksInfo.xml 不存在，请重新选择。"
+            )
+        else:
+            self.statusbar.showMessage("请选择 SoundBanksInfo.xml 后点击「分析」")
 
-    def confirm_use_last_file(self) -> bool:
-        box = QMessageBox(self)
-        box.setWindowTitle("媒体查重")
-        box.setIcon(QMessageBox.Icon.Question)
-        box.setText("是否使用上一次打开的 SoundBanksInfo.xml？")
-        box.setInformativeText(f"XML 路径：\n{self.__last_file}")
-        box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setStandardButtons(
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        box.setDefaultButton(QMessageBox.StandardButton.Yes)
-        yes_button = box.button(QMessageBox.StandardButton.Yes)
-        no_button = box.button(QMessageBox.StandardButton.No)
-        if yes_button is not None:
-            yes_button.setText("是，使用上次")
-        if no_button is not None:
-            no_button.setText("否，重新选择")
-        return box.exec() == QMessageBox.StandardButton.Yes
+    def update_platform_label(self, xml_path: str):
+        platform = ""
+        if xml_path and Path(xml_path).is_file():
+            platform = soundbank_info_utils.read_soundbanks_info_platform(xml_path)
+        self.lblPlatform.setText(f"平台：{platform or '-'}")
 
     def reparse_current_file(self):
         file_path = self.iptSoundBanksInfoPath.text().strip()
         if not file_path:
-            self.choose_file()
+            self.statusbar.showMessage("请先选择 SoundBanksInfo.xml")
             return
         self.start_parsing(file_path)
 
@@ -940,7 +922,7 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         path = Path(file_path)
         if not path.is_file():
             message = f"文件不存在：{path}"
-            self.lblStatus.setText(message)
+            self.statusbar.showMessage(message)
             Logger().error(message)
             QMessageBox.critical(self, "媒体查重", message)
             return
@@ -951,9 +933,9 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.__causes = {}
         self.__row_by_group_path = {}
         self.lblFilterResult.setText("显示 0 / 0 行")
-        self.lblStatus.setText(f"正在解析：{path.name} …")
         self.lblPlatform.setText("平台：读取中…")
         self.btnExportJson.setEnabled(False)
+        self.btnExportCsv.setEnabled(False)
         self.btnAutoFix.setEnabled(False)
         self.set_buttons_enabled(False)
 
@@ -966,7 +948,6 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.__worker.parsed.connect(self.on_parsed)
         self.__worker.failed.connect(self.on_parse_failed)
         self.__worker.finished.connect(self.on_worker_finished)
-        self.__worker.analysis_status.connect(self.lblStatus.setText)
         self.__worker.start()
 
     def set_buttons_enabled(self, enabled: bool):
@@ -1010,7 +991,6 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
     def on_stage_status(self, text: str):
         if self.__progress_bar is not None:
             self.__progress_bar.set_status(text)
-        self.lblStatus.setText(text)
 
     def on_analysis_progress(self, processed: int, total: int, work_unit_path: str):
         if total <= 0:
@@ -1160,7 +1140,10 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         result_box.setInformativeText(summary)
         result_box.setTextFormat(Qt.TextFormat.PlainText)
         result_box.exec()
-        self.lblStatus.setText("" if causes else "重复原因未分析：未找到 Wwise 工程目录。")
+        if causes:
+            self.statusbar.clearMessage()
+        else:
+            self.statusbar.showMessage("重复原因未分析：未找到 Wwise 工程目录。")
         self.close_progress_bar()
         Logger().info(summary.replace("\n", "；") + f"；分析工程：{analysis_root}")
 
@@ -1169,7 +1152,7 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
             return
         self.close_progress_bar()
         self.lblPlatform.setText("平台：-")
-        self.lblStatus.setText(f"解析失败：{message}")
+        self.statusbar.showMessage(f"解析失败：{message}")
         self.btnAutoFix.setEnabled(False)
         Logger().error(f"解析 SoundBanksInfo.xml 失败：{message}")
         QMessageBox.critical(self, "媒体查重", f"解析失败：\n{message}")
@@ -1309,6 +1292,7 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.lblFilterResult.setText(f"显示 {self.__proxy.rowCount()} / {total} 行")
         has_visible_rows = self.__proxy.rowCount() > 0
         self.btnExportJson.setEnabled(has_visible_rows)
+        self.btnExportCsv.setEnabled(has_visible_rows)
         self.btnAutoFix.setEnabled(bool(self.__causes) and has_visible_rows)
         if total:
             self.save_user_settings()
@@ -1431,7 +1415,6 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         Logger().info(f"开始媒体查重自动处理：{summary.replace(chr(10), '；')}")
         self.set_buttons_enabled(False)
         self.btnAutoFix.setEnabled(False)
-        self.lblStatus.setText("正在自动处理重复媒体…")
 
     def process_auto_fix_task(self, _index: int, task: AutoFixTask) -> bool:
         try:
@@ -1574,7 +1557,9 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
             f"{AUTO_FIX_ACTION_LABELS.get(action, action)} {count} 项"
             for action, count in self.__auto_fix_counts.items()
         )
-        self.lblStatus.setText(f"自动处理完成：{summary}。请重新解析以刷新查重结果。")
+        self.statusbar.showMessage(
+            f"自动处理完成：{summary}。请重新解析以刷新查重结果。"
+        )
         message = f"自动处理完成：\n{summary}"
         if failed_count:
             message += f"\n有 {failed_count} 个原始音频处理失败，请查看日志。"
@@ -1600,7 +1585,7 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.__auto_fix_render_checked = set()
         self.set_buttons_enabled(True)
         self.apply_filter()
-        self.lblStatus.setText("自动处理中断，部分对象可能已修改。")
+        self.statusbar.showMessage("自动处理中断，部分对象可能已修改。")
         Logger().warning("媒体查重自动处理中断")
         QMessageBox.warning(self, "自动处理", "自动处理中断，部分对象可能已修改。")
 
@@ -1721,8 +1706,14 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         if not io_utils.export_to_json_path(payload, file_path):
             QMessageBox.critical(self, "媒体查重", f"导出失败：\n{file_path}")
             return
-        self.lblStatus.setText(f"已导出 {len(groups)} 组到：{file_path}")
+        self.statusbar.showMessage(f"已导出 {len(groups)} 组到：{file_path}")
         Logger().info(f"媒体查重结果已导出：{len(groups)} 组 -> {file_path}")
+
+    def export_csv(self):
+        if export_table_view_csv(
+            self.tblDuplicates, self, "Media_Duplicates"
+        ):
+            self.statusbar.showMessage("CSV 导出完成")
 
     # 按当前排序/筛选后的视图顺序取查重分组
     def current_groups(self) -> list:
@@ -1772,7 +1763,6 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
         self.save_user_settings()
         if self.__worker is not None and self.__worker.isRunning():
             self.__closing = True
-            self.lblStatus.setText("正在等待解析结束…")
             event.ignore()
             return
         super().closeEvent(event)
@@ -1781,6 +1771,5 @@ class MediaDuplicateWindow(BaseDialog, Ui_MediaDuplicate):
     def reject(self):
         if self.__worker is not None and self.__worker.isRunning():
             self.__closing = True
-            self.lblStatus.setText("正在等待解析结束…")
             return
         super().reject()

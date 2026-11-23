@@ -1,5 +1,6 @@
 import struct
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 
@@ -33,7 +34,33 @@ class WemInfo:
     codec: str = "-"
     channels: int | None = None
     sample_rate: int | None = None
+    bits_per_sample: int | None = None
+    block_align: int | None = None
+    byte_rate: int | None = None
+    extra_size: int = 0
+    endian: str = ""
+    data_size_bytes: int | None = None
+    total_frames: int | None = None
     duration_seconds: float | None = None
+    modified_time: datetime | None = None
+
+    @property
+    def format_tag_hex(self) -> str:
+        return f"0x{self.format_tag:04X}" if self.format_tag is not None else "-"
+
+    @property
+    def bitrate_kbps(self) -> float | None:
+        if self.data_size_bytes and self.duration_seconds:
+            return self.data_size_bytes * 8 / self.duration_seconds / 1000
+        if self.size_bytes and self.duration_seconds:
+            return self.size_bytes * 8 / self.duration_seconds / 1000
+        if self.byte_rate:
+            return self.byte_rate * 8 / 1000
+        return None
+
+    @property
+    def is_readable(self) -> bool:
+        return self.size_bytes is not None and self.format_tag is not None
 
 
 def _read_u16(data: bytes, offset: int, endian: str) -> int:
@@ -59,7 +86,12 @@ def read_wem_info(path: str | Path) -> WemInfo:
     file_path = Path(path)
     info = WemInfo(path=file_path)
     try:
-        info.size_bytes = file_path.stat().st_size
+        stat_result = file_path.stat()
+    except OSError:
+        return info
+    info.size_bytes = stat_result.st_size
+    info.modified_time = datetime.fromtimestamp(stat_result.st_mtime)
+    try:
         with file_path.open("rb") as file:
             header = file.read(HEADER_READ_SIZE)
     except OSError:
@@ -68,10 +100,12 @@ def read_wem_info(path: str | Path) -> WemInfo:
     if len(header) < 12 or header[:4] not in (b"RIFF", b"RIFX") or header[8:12] != b"WAVE":
         return info
 
+    info.endian = "RIFF" if header[:4] == b"RIFF" else "RIFX"
     endian = "<" if header[:4] == b"RIFF" else ">"
     fmt_data = b""
     data_offset = 0
     data_size = 0
+    has_data_chunk = False
     offset = 12
     while offset + 8 <= len(header):
         chunk_id = header[offset:offset + 4]
@@ -81,6 +115,7 @@ def read_wem_info(path: str | Path) -> WemInfo:
         if chunk_id == b"fmt ":
             fmt_data = payload
         elif chunk_id == b"data":
+            has_data_chunk = True
             data_offset = payload_offset
             data_size = chunk_size
         if fmt_data and data_offset:
@@ -92,25 +127,33 @@ def read_wem_info(path: str | Path) -> WemInfo:
     info.format_tag = _read_u16(fmt_data, 0, endian)
     info.channels = _read_u16(fmt_data, 2, endian)
     info.sample_rate = _read_u32(fmt_data, 4, endian)
-    block_size = _read_u16(fmt_data, 0x0C, endian)
+    info.byte_rate = _read_u32(fmt_data, 8, endian)
+    info.block_align = _read_u16(fmt_data, 0x0C, endian)
+    info.bits_per_sample = _read_u16(fmt_data, 0x0E, endian)
     extra_size = _read_u16(fmt_data, 0x10, endian) if len(fmt_data) >= 0x12 else 0
-    info.codec = _codec_name(info.format_tag, info.channels, extra_size, block_size)
+    info.extra_size = extra_size
+    info.data_size_bytes = data_size if has_data_chunk else None
+    info.codec = _codec_name(info.format_tag, info.channels, extra_size, info.block_align)
+
+    # 极少数被插件替换成 Ogg Opus 的 wem
+    is_ogg_opus = False
+    if info.format_tag == 0xFFFE and data_offset and data_offset + 4 <= len(header):
+        if header[data_offset:data_offset + 4] == b"OggS":
+            info.codec = "Opus"
+            is_ogg_opus = True
 
     total_frames = None
-    if len(fmt_data) >= 0x1C:
+    if not is_ogg_opus and len(fmt_data) >= 0x1C:
         if info.codec in ("Opus", "OpusNX", "OpusWEM"):
             total_frames = _read_u32(fmt_data, 0x18, endian)
         elif info.codec == "Vorbis" and extra_size >= 0x30:
             total_frames = _read_u32(fmt_data, 0x18, endian)
-    if total_frames and info.sample_rate:
+    if (total_frames is None and not is_ogg_opus
+            and info.codec == "PCM" and info.block_align and info.data_size_bytes):
+        total_frames = info.data_size_bytes // info.block_align
+    info.total_frames = total_frames
+    if total_frames is not None and info.sample_rate:
         info.duration_seconds = total_frames / info.sample_rate
-    elif info.codec == "PCM" and block_size and data_size and info.sample_rate:
-        info.duration_seconds = (data_size / block_size) / info.sample_rate
-
-    # 极少数被插件替换成 Ogg Opus 的 wem
-    if info.format_tag == 0xFFFE and data_offset and data_offset + 4 <= len(header):
-        if header[data_offset:data_offset + 4] == b"OggS":
-            info.codec = "Opus"
 
     return info
 
@@ -134,3 +177,9 @@ def format_duration(duration_seconds: float | None) -> str:
         return f"{duration_seconds:.2f} s"
     minutes, seconds = divmod(duration_seconds, 60)
     return f"{int(minutes)}:{seconds:05.2f}"
+
+
+def format_modified_time(modified_time: datetime | None) -> str:
+    if modified_time is None:
+        return "-"
+    return modified_time.strftime("%Y-%m-%d %H:%M:%S")

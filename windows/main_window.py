@@ -42,6 +42,8 @@ from windows.work_unit_import_window import WorkUnitImporter as WorkUnitImporter
 from windows.project_settings_window import ProjectSettingsWindow as ProjectSettingsWindow
 from windows.media_size_window import MediaSizeWindow as MediaSizeWindow
 from windows.media_duplicate_window import MediaDuplicateWindow as MediaDuplicateWindow
+from windows.event_media_stats_window import EventMediaStatsWindow as EventMediaStatsWindow
+from windows.wem_format_stats_window import WemFormatStatsWindow as WemFormatStatsWindow
 from windows.property_query_window import PropertyQueryWindow as PropertyQueryWindow
 from windows.auto_compression_settings_window import AutoCompressionSettingsWindow as AutoCompressionSettingsWindow
 from waapi import CannotConnectToWaapiException
@@ -848,6 +850,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # 统计菜单
         self.actCalculateMediaSize.triggered.connect(self.calculate_media_size)
         self.actMediaDuplicate.triggered.connect(self.open_media_duplicate_window)
+        self.actEventMediaStats.triggered.connect(self.open_event_media_stats_window)
+        self.actWemFormatStats.triggered.connect(self.open_wem_format_stats_window)
         self.actPropertyQuery.triggered.connect(self.open_property_query_window)
         # GameSync菜单
         self.actCopyRtpcFromSelection.triggered.connect(self.copy_rtpc_from_selection)
@@ -1924,6 +1928,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     # 打开媒体查重窗口，从 SoundBanksInfo.xml 找出同源多 wem 的情况
     def open_media_duplicate_window(self):
         self.open_tool_window("媒体查重", MediaDuplicateWindow)
+
+    # 打开 EventMedia 映射统计窗口，从 SoundBanksInfo.xml 统计每个 Event Bank 的媒体数量与大小
+    def open_event_media_stats_window(self):
+        self.open_tool_window("EventMedia 映射统计", EventMediaStatsWindow)
+
+    # 打开 WEM 格式统计窗口，扫描指定文件夹里的所有 wem
+    def open_wem_format_stats_window(self):
+        self.open_tool_window("WEM 格式统计", WemFormatStatsWindow)
 
     # 打开属性查询窗口，对表格可见对象批量读取指定属性
     def open_property_query_window(self):

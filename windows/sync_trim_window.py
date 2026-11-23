@@ -71,10 +71,9 @@ class SyncTrimWindow(BaseAnalysisDialog, Ui_SyncTrim):
             WwiseObjectType.AudioSource, expand=True
         )
         if not self.__input_sources:
-            self.lblHint.setText('主窗口未勾选任何对象')
+            Logger().warning('同步裁剪：主窗口未勾选任何对象')
             self.tblTrimInfo.setRowCount(0)
             return
-        self.lblHint.setText('正在查找源文件…')
         self.__input_paths = []
         self.__prefetched_source_pages: set = set()
         self.__sources_by_id: dict = {}
@@ -124,7 +123,6 @@ class SyncTrimWindow(BaseAnalysisDialog, Ui_SyncTrim):
             if relative_path:
                 self.__input_by_path.setdefault(relative_path, []).append(source)
         if not self.__input_by_path:
-            self.lblHint.setText('没有解析出源文件')
             Logger().warning('没有解析出任何源文件')
             return
         self.__found_by_path = {}
@@ -169,9 +167,6 @@ class SyncTrimWindow(BaseAnalysisDialog, Ui_SyncTrim):
         self.reload_trim_info()
     # 重建表格并异步读取每个对象的裁剪信息
     def reload_trim_info(self):
-        self.lblHint.setText(
-            f'AudioSource 裁剪信息（共 {len(self.__sources)} 个，{len(self.__input_by_path)} 个源文件）'
-        )
         self.tblTrimInfo.setRowCount(len(self.__sources))
         self.__prefetched_trim_pages: set = set()
         self.__trim_properties_by_id: dict = {}

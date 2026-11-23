@@ -228,17 +228,6 @@ class Ui_AutoCompressionSettings(object):
 
         self.nameActionsLayout.addWidget(self.cbxNameOverwriteConflicts)
 
-        self.lblNameStatus = QLabel(self.tabName)
-        self.lblNameStatus.setObjectName(u"lblNameStatus")
-        sizePolicy3 = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        sizePolicy3.setHorizontalStretch(1)
-        sizePolicy3.setVerticalStretch(0)
-        sizePolicy3.setHeightForWidth(self.lblNameStatus.sizePolicy().hasHeightForWidth())
-        self.lblNameStatus.setSizePolicy(sizePolicy3)
-        self.lblNameStatus.setWordWrap(True)
-
-        self.nameActionsLayout.addWidget(self.lblNameStatus)
-
 
         self.tabNameLayout.addLayout(self.nameActionsLayout)
 
@@ -290,14 +279,6 @@ class Ui_AutoCompressionSettings(object):
         self.cbxBusOverwriteConflicts.setObjectName(u"cbxBusOverwriteConflicts")
 
         self.busActionsLayout.addWidget(self.cbxBusOverwriteConflicts)
-
-        self.lblBusStatus = QLabel(self.tabBus)
-        self.lblBusStatus.setObjectName(u"lblBusStatus")
-        sizePolicy3.setHeightForWidth(self.lblBusStatus.sizePolicy().hasHeightForWidth())
-        self.lblBusStatus.setSizePolicy(sizePolicy3)
-        self.lblBusStatus.setWordWrap(True)
-
-        self.busActionsLayout.addWidget(self.lblBusStatus)
 
 
         self.tabBusLayout.addLayout(self.busActionsLayout)
@@ -402,10 +383,6 @@ class Ui_AutoCompressionSettings(object):
 #if QT_CONFIG(tooltip)
         self.cbxNameOverwriteConflicts.setToolTip(QCoreApplication.translate("AutoCompressionSettings", u"\u5206\u6790\u51fa\u300c\u5f53\u524d Conversion \u4e0d\u662f\u6620\u5c04\u8868\u6307\u5b9a\u7684\u90a3\u4e00\u4e2a\u300d\u7684\u8282\u70b9\uff08\u8868\u683c\u91cc\u6807\u7ea2\uff09\u3002\u52fe\u9009\u65f6\u6309\u6620\u5c04\u8868\u6539\u5199\u8fd9\u4e9b\u8282\u70b9\uff0c\u4e0d\u52fe\u9009\u65f6\u8df3\u8fc7\u5b83\u4eec\u3001\u4fdd\u7559\u539f\u6709\u8bbe\u7f6e\u3002", None))
 #endif // QT_CONFIG(tooltip)
-        self.lblNameStatus.setText("")
-#if QT_CONFIG(tooltip)
-        self.lblNameStatus.setToolTip(QCoreApplication.translate("AutoCompressionSettings", u"\u4ece\u6839\u8282\u70b9\u5f80\u4e0b\u904d\u5386\uff1a\u8282\u70b9\u540d\u5305\u542b\u914d\u7f6e\u7684\u5173\u952e\u8bcd\u65f6\uff0c\u5c31\u7ed9\u8be5\u8282\u70b9\u8bbe\u7f6e\u5bf9\u5e94\u7684 Conversion\uff08\u540c\u4e00\u8282\u70b9\u547d\u4e2d\u591a\u4e2a\u5173\u952e\u8bcd\u65f6\u6309\u5217\u8868\u987a\u5e8f\u53d6\u7b2c\u4e00\u4e2a\uff09\u3002", None))
-#endif // QT_CONFIG(tooltip)
         ___qtablewidgetitem10 = self.tblNamePlanResults.horizontalHeaderItem(0)
         ___qtablewidgetitem10.setText(QCoreApplication.translate("AutoCompressionSettings", u"\u540d\u79f0", None))
         ___qtablewidgetitem11 = self.tblNamePlanResults.horizontalHeaderItem(1)
@@ -422,10 +399,6 @@ class Ui_AutoCompressionSettings(object):
         self.cbxBusOverwriteConflicts.setText(QCoreApplication.translate("AutoCompressionSettings", u"\u8986\u76d6\u5df2\u6709\u5176\u5b83 Conversion \u7684\u8282\u70b9", None))
 #if QT_CONFIG(tooltip)
         self.cbxBusOverwriteConflicts.setToolTip(QCoreApplication.translate("AutoCompressionSettings", u"\u5206\u6790\u51fa\u300c\u5f53\u524d Conversion \u4e0d\u662f OutputBus \u6620\u5c04\u6307\u5b9a\u7684\u90a3\u4e00\u4e2a\u300d\u7684\u8282\u70b9\uff08\u8868\u683c\u91cc\u6807\u7ea2\uff09\u3002\u52fe\u9009\u65f6\u6309\u6620\u5c04\u8868\u6539\u5199\u8fd9\u4e9b\u8282\u70b9\uff0c\u4e0d\u52fe\u9009\u65f6\u8df3\u8fc7\u5b83\u4eec\u3001\u4fdd\u7559\u539f\u6709\u8bbe\u7f6e\u3002", None))
-#endif // QT_CONFIG(tooltip)
-        self.lblBusStatus.setText("")
-#if QT_CONFIG(tooltip)
-        self.lblBusStatus.setToolTip(QCoreApplication.translate("AutoCompressionSettings", u"\u4ece\u6839\u8282\u70b9\u5f80\u4e0b\u904d\u5386\uff1a\u8282\u70b9\u7684\u6709\u6548 OutputBus\uff08\u542b\u4ece\u4e0a\u5c42\u7ee7\u627f\u7684\u603b\u7ebf\uff09\u547d\u4e2d\u6620\u5c04\u65f6\uff0c\u5c31\u7ed9\u8be5\u8282\u70b9\u8bbe\u7f6e\u5bf9\u5e94\u7684 Conversion\uff1b\u7236\u8282\u70b9\u5df2\u547d\u4e2d\u65f6\u4e0d\u518d\u5339\u914d\u5176\u5b50\u8282\u70b9\u3002", None))
 #endif // QT_CONFIG(tooltip)
         ___qtablewidgetitem15 = self.tblBusPlanResults.horizontalHeaderItem(0)
         ___qtablewidgetitem15.setText(QCoreApplication.translate("AutoCompressionSettings", u"\u540d\u79f0", None))

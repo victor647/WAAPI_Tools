@@ -17,8 +17,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
     QDialog, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QPushButton, QSizePolicy, QTableView,
-    QVBoxLayout, QWidget)
+    QLineEdit, QPushButton, QSizePolicy, QStatusBar,
+    QTableView, QVBoxLayout, QWidget)
 
 class Ui_MediaDuplicate(object):
     def setupUi(self, MediaDuplicate):
@@ -99,14 +99,14 @@ class Ui_MediaDuplicate(object):
 
         self.filterRow.addWidget(self.btnExportJson)
 
+        self.btnExportCsv = QPushButton(MediaDuplicate)
+        self.btnExportCsv.setObjectName(u"btnExportCsv")
+        self.btnExportCsv.setEnabled(False)
+
+        self.filterRow.addWidget(self.btnExportCsv)
+
 
         self.mainLayout.addLayout(self.filterRow)
-
-        self.lblStatus = QLabel(MediaDuplicate)
-        self.lblStatus.setObjectName(u"lblStatus")
-        self.lblStatus.setWordWrap(True)
-
-        self.mainLayout.addWidget(self.lblStatus)
 
         self.tblDuplicates = QTableView(MediaDuplicate)
         self.tblDuplicates.setObjectName(u"tblDuplicates")
@@ -121,6 +121,11 @@ class Ui_MediaDuplicate(object):
 
         self.mainLayout.addWidget(self.tblDuplicates)
 
+        self.statusbar = QStatusBar(MediaDuplicate)
+        self.statusbar.setObjectName(u"statusbar")
+
+        self.mainLayout.addWidget(self.statusbar)
+
 
         self.retranslateUi(MediaDuplicate)
 
@@ -130,19 +135,27 @@ class Ui_MediaDuplicate(object):
     def retranslateUi(self, MediaDuplicate):
         MediaDuplicate.setWindowTitle(QCoreApplication.translate("MediaDuplicate", u"\u5a92\u4f53\u67e5\u91cd", None))
         self.lblSoundBanksInfo.setText(QCoreApplication.translate("MediaDuplicate", u"SoundBanksInfo.xml", None))
-        self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaDuplicate", u"\u542f\u52a8\u65f6\u9009\u62e9 SoundBanksInfo.xml", None))
+        self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaDuplicate", u"\u4e0a\u6b21\u7684 XML \u4f1a\u81ea\u52a8\u8f7d\u5165\uff0c\u70b9\u51fb\u300c\u5206\u6790\u300d\u5f00\u59cb\u89e3\u6790", None))
         self.lblPlatform.setText(QCoreApplication.translate("MediaDuplicate", u"\u5e73\u53f0\uff1a-", None))
         self.btnChooseFile.setText(QCoreApplication.translate("MediaDuplicate", u"\u9009\u62e9\u6587\u4ef6\u2026", None))
 #if QT_CONFIG(tooltip)
-        self.btnReparse.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u91cd\u65b0\u89e3\u6790\u5f53\u524d SoundBanksInfo.xml\u3002", None))
+        self.btnReparse.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u89e3\u6790\u5f53\u524d SoundBanksInfo.xml\u3002", None))
 #endif // QT_CONFIG(tooltip)
-        self.btnReparse.setText(QCoreApplication.translate("MediaDuplicate", u"\u91cd\u65b0\u89e3\u6790", None))
+        self.btnReparse.setText(QCoreApplication.translate("MediaDuplicate", u"\u5206\u6790", None))
 #if QT_CONFIG(tooltip)
         self.btnAutoFix.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u81ea\u52a8\u5904\u7406\u5f53\u524d\u7b5b\u9009\u7ed3\u679c\u4e2d\u7684\u5faa\u73af\u8bbe\u7f6e\u3001\u6de1\u5165\u6de1\u51fa\u548c\u6548\u679c\u5668\u6e32\u67d3\u95ee\u9898\uff1b\u6240\u6709\u4fee\u6539\u5408\u5e76\u4e3a\u4e00\u4e2a\u64a4\u9500\u7ec4\u3002", None))
 #endif // QT_CONFIG(tooltip)
         self.btnAutoFix.setText(QCoreApplication.translate("MediaDuplicate", u"\u81ea\u52a8\u5904\u7406", None))
         self.lblFilter.setText(QCoreApplication.translate("MediaDuplicate", u"\u7b5b\u9009", None))
-        self.iptFilter.setPlaceholderText(QCoreApplication.translate("MediaDuplicate", u"\u539f\u59cb\u97f3\u9891\u8def\u5f84\uff1b\u7528 ; \u5206\u9694\u591a\u4e2a\u5173\u952e\u8bcd\uff0c\u524d\u7f00 - \u8868\u793a\u6392\u9664", None))
+#if QT_CONFIG(tooltip)
+        self.iptFilter.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u7b5b\u9009\u4f1a\u5339\u914d\u539f\u59cb\u97f3\u9891\u8def\u5f84\u3002\n"
+"\u591a\u4e2a\u6761\u4ef6\u7528 ; \u5206\u9694\uff0c\u6240\u6709\u5305\u542b\u6761\u4ef6\u90fd\u5fc5\u987b\u547d\u4e2d\u3002\n"
+"Boss        \u5305\u542b Boss\n"
+"-Temp       \u6392\u9664\u5305\u542b Temp \u7684\u8def\u5f84\n"
+"=ShotGun.wav   \u5168\u5b57\u5339\u914d\u6587\u4ef6\u540d\u6216\u8def\u5f84\u8282\u70b9\n"
+"-=Debug     \u6392\u9664\u5168\u5b57\u5339\u914d Debug \u7684\u8def\u5f84", None))
+#endif // QT_CONFIG(tooltip)
+        self.iptFilter.setPlaceholderText(QCoreApplication.translate("MediaDuplicate", u"\u591a\u4e2a\u6761\u4ef6\u7528 ; \u5206\u9694\uff1b- \u6392\u9664\uff1b= \u5168\u5b57\u5339\u914d", None))
 #if QT_CONFIG(tooltip)
         self.cbbCauseFilter.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u53ea\u663e\u793a\u5305\u542b\u6240\u9009\u91cd\u590d\u539f\u56e0\u7684\u9879\u76ee\uff1b\u591a\u539f\u56e0\u9879\u76ee\u547d\u4e2d\u4efb\u610f\u4e00\u4e2a\u5373\u663e\u793a\uff08\u52fe\u9009\u201c\u4ec5\u663e\u793a\u5355\u4e00\u539f\u56e0\u201d\u540e\u9690\u85cf\uff09\u3002", None))
 #endif // QT_CONFIG(tooltip)
@@ -155,6 +168,9 @@ class Ui_MediaDuplicate(object):
         self.btnExportJson.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u5bfc\u51fa\u5f53\u524d\u7b5b\u9009\u7ed3\u679c\uff08\u4fdd\u6301\u5f53\u524d\u6392\u5e8f\uff09\uff0c\u5305\u542b\u6bcf\u4e2a wem\u3001Event \u4e0e AudioFileSource \u7684\u8be6\u7ec6\u4fe1\u606f\u3002", None))
 #endif // QT_CONFIG(tooltip)
         self.btnExportJson.setText(QCoreApplication.translate("MediaDuplicate", u"\u5bfc\u51fa JSON", None))
-        self.lblStatus.setText(QCoreApplication.translate("MediaDuplicate", u"\u8bf7\u9009\u62e9 SoundBanksInfo.xml \u6587\u4ef6\u3002", None))
+#if QT_CONFIG(tooltip)
+        self.btnExportCsv.setToolTip(QCoreApplication.translate("MediaDuplicate", u"\u628a\u5f53\u524d\u7b5b\u9009\u548c\u6392\u5e8f\u540e\u7684\u8868\u683c\u5185\u5bb9\u5bfc\u51fa\u4e3a CSV \u6587\u4ef6\u3002", None))
+#endif // QT_CONFIG(tooltip)
+        self.btnExportCsv.setText(QCoreApplication.translate("MediaDuplicate", u"\u5bfc\u51fa CSV", None))
     # retranslateUi
 

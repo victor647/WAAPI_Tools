@@ -17,14 +17,16 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
     QGroupBox, QHBoxLayout, QLabel, QPushButton,
-    QSizePolicy, QVBoxLayout, QWidget)
+    QSizePolicy, QStatusBar, QVBoxLayout, QWidget)
 
 class Ui_WorkUnitImporter(object):
     def setupUi(self, WorkUnitImporter):
         if not WorkUnitImporter.objectName():
             WorkUnitImporter.setObjectName(u"WorkUnitImporter")
         WorkUnitImporter.resize(400, 200)
-        self.horizontalLayout_2 = QHBoxLayout(WorkUnitImporter)
+        self.mainLayout = QVBoxLayout(WorkUnitImporter)
+        self.mainLayout.setObjectName(u"mainLayout")
+        self.horizontalLayout_2 = QHBoxLayout()
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
         self.groupBox = QGroupBox(WorkUnitImporter)
         self.groupBox.setObjectName(u"groupBox")
@@ -82,18 +84,16 @@ class Ui_WorkUnitImporter(object):
 
         self.verticalLayout.addWidget(self.btnStartImport)
 
-        self.lblCurrentObject = QLabel(WorkUnitImporter)
-        self.lblCurrentObject.setObjectName(u"lblCurrentObject")
-
-        self.verticalLayout.addWidget(self.lblCurrentObject)
-
-        self.lblObjectCount = QLabel(WorkUnitImporter)
-        self.lblObjectCount.setObjectName(u"lblObjectCount")
-
-        self.verticalLayout.addWidget(self.lblObjectCount)
-
 
         self.horizontalLayout_2.addLayout(self.verticalLayout)
+
+
+        self.mainLayout.addLayout(self.horizontalLayout_2)
+
+        self.statusbar = QStatusBar(WorkUnitImporter)
+        self.statusbar.setObjectName(u"statusbar")
+
+        self.mainLayout.addWidget(self.statusbar)
 
 
         self.retranslateUi(WorkUnitImporter)
@@ -116,7 +116,5 @@ class Ui_WorkUnitImporter(object):
         self.cbbMissingAction.setItemText(2, QCoreApplication.translate("WorkUnitImporter", u"\u5ffd\u7565", None))
 
         self.btnStartImport.setText(QCoreApplication.translate("WorkUnitImporter", u"\u9009\u62e9\u6587\u4ef6\u5e76\u5bfc\u5165", None))
-        self.lblCurrentObject.setText("")
-        self.lblObjectCount.setText("")
     # retranslateUi
 

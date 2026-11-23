@@ -120,9 +120,12 @@
       </spacer>
      </item>
      <item>
-      <widget class="QPushButton" name="btnClose">
+      <widget class="QPushButton" name="btnExportCsv">
+       <property name="toolTip">
+        <string>把当前表格内容导出为 CSV 文件。</string>
+       </property>
        <property name="text">
-        <string>关闭</string>
+        <string>导出 CSV</string>
        </property>
       </widget>
      </item>

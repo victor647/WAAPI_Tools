@@ -35,7 +35,7 @@ from pathlib import Path
 _PACKAGER_DIR = Path(__file__).resolve().parent
 ROOT = _PACKAGER_DIR.parent
 # 默认发布目录：Wwise Add-ons 通过 ../../../sound_tools/waapi_tools 相对引用此处的 exe
-DEFAULT_DEST = Path("S:/sound_tools/waapi_tools")
+DEFAULT_DEST = Path("S:/H74/Sound/sound_tools/waapi_tools")
 
 _DIST = _PACKAGER_DIR / "dist"
 GUI_APP = _DIST / "WAAPI_Tools"

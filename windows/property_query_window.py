@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QDialog, QMessageBox, QTableWidgetItem
 
 from libraries.multi_thread import batch_processor
 from libraries.table_view.table_path_item import create_path_item
+from libraries.table_view.table_csv_export import export_table_widget_csv
 from libraries.utils.qt_utils import resize_table_and_window
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import waapi_utils
@@ -67,7 +68,7 @@ class PropertyQueryWindow(BaseAnalysisDialog, Ui_PropertyQuery):
     def setup_triggers(self):
         self.btnQuery.clicked.connect(self.start_query)
         self.btnPropertyHelp.clicked.connect(self.open_property_doc)
-        self.btnClose.clicked.connect(self.accept)
+        self.btnExportCsv.clicked.connect(self.export_csv)
         self.iptPropertyNames.returnPressed.connect(self.start_query)
         self.iptPropertyNames.textChanged.connect(self._sync_common_checkboxes_from_input)
         common_view = self.cbbCommonProperties.view()
@@ -140,6 +141,11 @@ class PropertyQueryWindow(BaseAnalysisDialog, Ui_PropertyQuery):
     # 打开官方属性说明文档
     def open_property_doc(self):
         webbrowser.open(PROPERTY_DOC_URL)
+
+    def export_csv(self):
+        export_table_widget_csv(
+            self.tblPropertyResults, self, "Property_Query_Results"
+        )
 
     # 按当前属性名列表重建表格：名称/类型/路径三列填对象信息，属性列留空
     def _render_object_rows(self):

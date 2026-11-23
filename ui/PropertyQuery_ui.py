@@ -96,10 +96,10 @@ class Ui_PropertyQuery(object):
 
         self.layoutButtons.addItem(self.horizontalSpacer_2)
 
-        self.btnClose = QPushButton(PropertyQuery)
-        self.btnClose.setObjectName(u"btnClose")
+        self.btnExportCsv = QPushButton(PropertyQuery)
+        self.btnExportCsv.setObjectName(u"btnExportCsv")
 
-        self.layoutButtons.addWidget(self.btnClose)
+        self.layoutButtons.addWidget(self.btnExportCsv)
 
 
         self.verticalLayout.addLayout(self.layoutButtons)
@@ -119,6 +119,9 @@ class Ui_PropertyQuery(object):
         self.btnPropertyHelp.setText(QCoreApplication.translate("PropertyQuery", u"\u5c5e\u6027\u8bf4\u660e", None))
         self.lblObjectCount.setText(QCoreApplication.translate("PropertyQuery", u"\u8868\u683c\u5185\u5171 0 \u4e2a\u5bf9\u8c61", None))
         self.lblDoubleClickHint.setText(QCoreApplication.translate("PropertyQuery", u"\u53cc\u51fb\u884c\u53ef\u5728 Wwise \u4e2d\u5b9a\u4f4d\u5bf9\u8c61", None))
-        self.btnClose.setText(QCoreApplication.translate("PropertyQuery", u"\u5173\u95ed", None))
+#if QT_CONFIG(tooltip)
+        self.btnExportCsv.setToolTip(QCoreApplication.translate("PropertyQuery", u"\u628a\u5f53\u524d\u8868\u683c\u5185\u5bb9\u5bfc\u51fa\u4e3a CSV \u6587\u4ef6\u3002", None))
+#endif // QT_CONFIG(tooltip)
+        self.btnExportCsv.setText(QCoreApplication.translate("PropertyQuery", u"\u5bfc\u51fa CSV", None))
     # retranslateUi
 

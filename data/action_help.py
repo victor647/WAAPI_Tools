@@ -74,7 +74,7 @@ ACTION_HELP = {
     "actSplitTo1P2P": "按角色拆分（生成 1P/2P 两分支）。",
     "actRenameRandomChildren": "重命名 Random/Sequence 容器下的子对象（编号规则）。",
     "actGroupAsRandom": "把同级对象自动归组为 Random/Sequence 容器。",
-    "actOptimizeRandomCount": "只分析主窗口「选中」列已勾选对象下的 Random Container，按平台统计其启用的子对象数量；每个平台的允许数量可在工具窗口的表格或「设置 → 工具行为 → 优化随机数量」中配置（默认 3）。结果表每行可勾选需要优化的对象；平台限制表第一行勾选需要优化的平台（支持全选平台），可优化所选平台或全部平台，其余子对象先 unlink 再停用。包含多种名称前缀的随机容器会在总样本数量列标红，可勾选「显示多播对象」查看或默认过滤。",
+    "actOptimizeRandomCount": "只分析主窗口「选中」列已勾选对象下的 Random Container，按平台统计其启用的子对象数量；每个平台的允许数量可在工具窗口的表格或「设置 → 工具行为 → 优化随机数量」中配置（默认 3）。结果表每行可勾选需要优化的对象；平台限制表勾选需要处理的平台（支持全选平台），点击「优化」后其余子对象先 unlink 再停用。包含多种名称前缀的随机容器会在总样本数量列标红，可勾选「显示多播对象」查看或默认过滤。",
     # Event
     "actCreatePlayEvent": "为对象创建或更新引用它的 Play Event（实现“可播放”）。",
     "actRenameEventByTarget": "单目标事件按播放对象推导并重命名事件。",
@@ -93,6 +93,8 @@ ACTION_HELP = {
     # 统计
     "actCalculateMediaSize": "打开“媒体资源大小”统计窗口：点击「分析」后对主窗口「选中」列已勾选的对象逐个统计 wav/内存 wem/流式 wem、源文件数与压缩比，并显示合计。",
     "actMediaDuplicate": "打开“媒体查重”窗口：选择 SoundBanksInfo.xml，找出同一 SFX 原始音频路径对应多个打包 wem 的情况，并统计引用 Event 数；可自动处理 Sound循环、淡入淡出和效果器渲染问题（合并为一个撤销组，表格行右键可“一键处理”该条），表格“当前状态”会显示处理结果；双击或右键查看 wem/Event/Trim 明细，详情表中可右键“以本条为参考处理”同步其他 wem 的相关设置，在原始音频路径列右键可打开音频预览，在 Event 名称列右键可复制或选中。",
+    "actEventMediaStats": "打开“EventMedia 映射统计”窗口：读取 SoundBanksInfo.xml，只统计自动定义的 Event Bank，列出每个 Event 的 Media 数量和媒体总大小；右键或双击可查看每条 Media 的 ShortName、Path、WAV 大小和 WEM 大小；可按 Event 名称、Media 数量阈值和媒体大小阈值筛选，筛选在解析阶段生效；超过阈值标 Warning，超过两倍标 Danger。",
+    "actWemFormatStats": "打开“WEM 格式统计”窗口：选择或输入文件夹后点击「统计」，递归扫描所有 .wem 文件并列出格式、大小、采样率、位深、码率、时长等信息。",
     "actPropertyQuery": "打开属性查询窗口：对主窗口「选中」列已勾选的对象批量读取指定属性（多个属性用分号分隔），结果以表格展示。",
     # GameSync
     "actCopyRtpcFromSelection": "把 Wwise 当前选中对象的 RTPC 复制（替换）到表格对象。",

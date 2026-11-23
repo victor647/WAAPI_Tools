@@ -998,7 +998,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         self.__enumerate_mode = "name"
         self.__processing_stage = "name-analyze"
         self._update_control_state()
-        self.lblNameStatus.setText("正在枚举对象…")
         started = batch_processor.create_async(
             table_objects,
             self._enumerate_root_object,
@@ -1023,9 +1022,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         if not pages:
             self._on_name_state_finished()
             return
-        self.lblNameStatus.setText(
-            f"已枚举 {len(self.__targets)} 个节点，正在分页读取现有 Conversion…"
-        )
         started = batch_processor.create_async(
             pages,
             self._read_override_state_page,
@@ -1078,10 +1074,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         auto_adjust_window_width(table, self, resize_columns=True, resize_window=False)
         table.horizontalHeader().setSectionResizeMode(
             COL_NAME_PLAN_PATH, QHeaderView.ResizeMode.Stretch
-        )
-        self.lblNameStatus.setText(
-            f"匹配到 {len(self.__name_plans)} 个节点。"
-            if self.__name_plans else "没有节点名包含配置的关键词。"
         )
 
     def _name_plan_at_row(self, row: int):
@@ -1146,7 +1138,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         skipped_count = len(self.__name_plans) - self.__name_apply_total
         text = f"已应用节点：{self.__name_apply_total} 个（成功 {applied_count}，失败 {failed_count}"
         text += f"，跳过冲突节点 {skipped_count} 个）。" if skipped_count else "）。"
-        self.lblNameStatus.setText(text)
         Logger().info(text)
         if failed_count:
             QMessageBox.warning(
@@ -1212,7 +1203,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         self.__enumerate_mode = "bus"
         self.__processing_stage = "bus-analyze"
         self._update_control_state()
-        self.lblBusStatus.setText("正在枚举对象…")
         started = batch_processor.create_async(
             table_objects,
             self._enumerate_root_object,
@@ -1237,9 +1227,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         if not pages:
             self._on_bus_state_finished()
             return
-        self.lblBusStatus.setText(
-            f"已枚举 {len(self.__targets)} 个节点，正在分页读取 OutputBus…"
-        )
         started = batch_processor.create_async(
             pages,
             self._read_bus_state_page,
@@ -1299,10 +1286,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         auto_adjust_window_width(table, self, resize_columns=True, resize_window=False)
         table.horizontalHeader().setSectionResizeMode(
             COL_BUS_PLAN_PATH, QHeaderView.ResizeMode.Stretch
-        )
-        self.lblBusStatus.setText(
-            f"匹配到 {len(self.__bus_plans)} 个节点。"
-            if self.__bus_plans else "没有节点的 OutputBus 命中配置的映射。"
         )
 
     def _bus_plan_at_row(self, row: int):
@@ -1367,7 +1350,6 @@ class AutoCompressionSettingsWindow(BaseAnalysisDialog, Ui_AutoCompressionSettin
         skipped_count = len(self.__bus_plans) - self.__bus_apply_total
         text = f"已应用节点：{self.__bus_apply_total} 个（成功 {applied_count}，失败 {failed_count}"
         text += f"，跳过冲突节点 {skipped_count} 个）。" if skipped_count else "）。"
-        self.lblBusStatus.setText(text)
         Logger().info(text)
         if failed_count:
             QMessageBox.warning(

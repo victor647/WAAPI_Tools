@@ -6,6 +6,7 @@ from libraries.table_view.table_item_model import TableItemModel, AudioTableSort
 from typing import Callable, Type
 from libraries.table_view.table_row_data import TableRowData
 from libraries.utils.log_utils import Logger
+from libraries.utils.text_filter import TextFilter
 
 
 # TableView 装饰类；table_view 为 None 时仅保留 model / proxy，供无界面（如 MCP）批处理使用
@@ -235,18 +236,6 @@ class TableFacade(object):
         pass
 
     # 根据所选关键词筛选（case_sensitive 为 True 时区分大小写）
-    @staticmethod
-    def _filter_segment_matches(properties: list[str], word: str, exact_match: bool) -> bool:
-        if not exact_match:
-            return any(word in p for p in properties)
-        for prop in properties:
-            if prop == word:
-                return True
-            path_nodes = prop.replace("\\", "/").split("/")
-            if any(node == word for node in path_nodes):
-                return True
-        return False
-
     def filter_results(self, keyword: str, case_sensitive: bool = False) -> int:
         if not self.table_view:
             return len(self.data)
@@ -261,32 +250,12 @@ class TableFacade(object):
                 found_count += 1
             return found_count
 
-        segments = [s.strip() for s in keyword.split(";")]
+        text_filter = TextFilter(keyword, case_sensitive)
         for row in range(self.model.rowCount()):
             properties = self.data[row].get_searched_properties()
-            props = [str(p) for p in properties] if case_sensitive else [str(p).lower() for p in properties]
-
-            can_show = True
-            for seg in segments:
-                if not seg:
-                    continue
-                exclude = seg.startswith("-")
-                if exclude:
-                    seg = seg[1:].strip()
-                exact_match = seg.startswith("=")
-                if exact_match:
-                    seg = seg[1:].strip()
-                if not seg:
-                    continue
-                w = seg if case_sensitive else seg.lower()
-                if exclude:
-                    if self._filter_segment_matches(props, w, exact_match):
-                        can_show = False
-                        break
-                else:
-                    if not self._filter_segment_matches(props, w, exact_match):
-                        can_show = False
-                        continue
+            can_show = text_filter.matches(
+                [str(value) for value in properties]
+            )
             if can_show:
                 found_count += 1
             self.set_row_hidden(row, not can_show)

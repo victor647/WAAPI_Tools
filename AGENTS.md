@@ -46,6 +46,8 @@
 - 新增或修改 `windows/*_window.py` 时，界面布局必须先写在 `ui/<Name>.ui` 里，再用 pyuic 生成 `ui/<Name>_ui.py`（`pyside6-uic ui/<Name>.ui -o ui/<Name>_ui.py`），窗口类继承 `Ui_*` 并调用 `setupUi`；不要在窗口逻辑代码中手工添加控件/布局/菜单。调整已有窗口的布局同样只改 `.ui` 并重新生成，不要直接在逻辑代码里改 UI。
 - 所有按钮 / action / 控件的信号绑定统一放在 `setup_triggers` 方法中（由 `__init__` 调用），不要在 `__init__` 或其它方法里散落绑定代码。
 - 工具窗口不添加“关闭”按钮；关闭统一使用窗口标题栏关闭按钮或 Esc。
+- 禁止在窗口内容区放置用于实时日志、进度或临时状态的行内 `QLabel`；固定说明、字段标签和结果汇总不在此限。实时状态统一使用窗口 `QStatusBar`：没有独立 `ProgressBar` 时可以在 StatusBar 显示进度；已有 `ProgressBar` 时不得把同一进度重复写入 StatusBar，临时日志应删除或只写 `Logger`。
+- 所有文本筛选统一使用 `libraries/utils/text_filter.py` 的 `TextFilter`：`;` 分隔多个条件，`-` 前缀表示排除，`=` 前缀表示全字匹配；禁止在窗口里自行实现关键词拆分或匹配规则。
 - 所有允许用户在界面设置的选项都必须持久化到 `user_config`，以窗口为节点（`window_settings.<window_key>`），开窗读取、关窗/变化时保存；详见 workflow 文件。
 - 表格路径列、右键菜单、双击选中与列宽处理必须遵守下方「表格路径列与右键菜单（强制）」。
 - 详细流程与约定见 `.agents/rules/ui-window-workflow.md`。
@@ -98,7 +100,7 @@
 | `get_dependencies` | Find all symbols that reference a given symbol. |
 | `get_graph_stats` | Graph statistics: file/symbol/edge counts. |
 | `search_knowledge` | Business rules and architecture docs from codeindex. |
-| `query_cypher` | Count/aggregate structural queries: "how many functions in X?", "which class has most methods?", duplicate names, cross-cutting analysis. |
+| `run_native_query` | Discover engine/schema, then run native SQL (SQLite) or Cypher (LadybugDB). Count/aggregate structural queries: "how many functions in X?", "which class has most methods?", duplicate names, cross-cutting analysis. |
 
 
 **Name resolution:** Pass `symbol_name` — simple name (`parse_config`) or qualified (`ClassName.method`). No module prefix needed. `ClassName:method` (Lua) and `ClassName::method` (C++/Rust) forms resolve automatically. **Symbol ID:** `filepath:kind:scopedName` (e.g. `player.py:method:Player.attack`, `models.py:class:Outer.Inner`)
@@ -111,7 +113,8 @@
 - **Use `search_code` first**, not broad `find_symbol` prefix queries.
 - **Use batch queries:** `search_code({matches: ["A", "B"]})`, `find_symbol({symbol_name: ["X", "Y"]})`.
 - **For obvious single-file bugs: skip codemap.** Error → Read → Edit.
-- **Counting or aggregation questions** (how many, which has most, rank by): use `query_cypher`, NOT read/grep.
+- **Counting or aggregation questions** (how many, which has most, rank by): use `run_native_query`, NOT read/grep. First discover engine and schema with run_native_query action=schema.
+- **Framework call gaps:** use `codemap-rule-authoring` for evidenced event/dispatch/routing conventions; validate the rule and inferred calls.
 - **If a subagent is needed, use `general`, not `explore`** (`explore` does not support MCP and cannot call codemap tools).
 
 <!-- codemap:end -->

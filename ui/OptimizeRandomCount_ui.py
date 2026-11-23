@@ -110,15 +110,10 @@ class Ui_OptimizeRandomCount(object):
 
         self.topRow.addWidget(self.btnAnalyze)
 
-        self.btnOptimizeSelected = QPushButton(OptimizeRandomCount)
-        self.btnOptimizeSelected.setObjectName(u"btnOptimizeSelected")
+        self.btnOptimize = QPushButton(OptimizeRandomCount)
+        self.btnOptimize.setObjectName(u"btnOptimize")
 
-        self.topRow.addWidget(self.btnOptimizeSelected)
-
-        self.btnOptimizeAll = QPushButton(OptimizeRandomCount)
-        self.btnOptimizeAll.setObjectName(u"btnOptimizeAll")
-
-        self.topRow.addWidget(self.btnOptimizeAll)
+        self.topRow.addWidget(self.btnOptimize)
 
 
         self.verticalLayout.addLayout(self.topRow)
@@ -167,12 +162,8 @@ class Ui_OptimizeRandomCount(object):
 #endif // QT_CONFIG(tooltip)
         self.btnAnalyze.setText(QCoreApplication.translate("OptimizeRandomCount", u"\u5206\u6790", None))
 #if QT_CONFIG(tooltip)
-        self.btnOptimizeSelected.setToolTip(QCoreApplication.translate("OptimizeRandomCount", u"\u53ea\u4fee\u6539\u8868\u683c\u4e2d\u52fe\u9009\u5e73\u53f0\u7684 Inclusion\uff1a\u6309\u5b50\u5bf9\u8c61\u987a\u5e8f\u4fdd\u7559\u5404\u5e73\u53f0\u5141\u8bb8\u6570\u91cf\uff0c\u5176\u4f59\u5148 unlink \u518d\u505c\u7528\uff1b\u672a\u52fe\u9009\u7684\u5e73\u53f0\u4e0d\u53d7\u5f71\u54cd\u3002", None))
+        self.btnOptimize.setToolTip(QCoreApplication.translate("OptimizeRandomCount", u"\u4f18\u5316\u7ed3\u679c\u8868\u4e2d\u52fe\u9009\u5bf9\u8c61\u5728\u52fe\u9009\u5e73\u53f0\u4e0a\u7684 Inclusion\uff1a\u6309\u5b50\u5bf9\u8c61\u987a\u5e8f\u4fdd\u7559\u5404\u5e73\u53f0\u5141\u8bb8\u6570\u91cf\uff0c\u5176\u4f59\u5148 unlink \u518d\u505c\u7528\uff1b\u52fe\u9009\u5168\u90e8\u5e73\u53f0\u65f6\uff0c\u8d85\u51fa\u6240\u6709\u5e73\u53f0\u4e0a\u9650\u7684\u5c3e\u90e8\u5bf9\u8c61\u76f4\u63a5\u5168\u5c40\u505c\u7528\u3002", None))
 #endif // QT_CONFIG(tooltip)
-        self.btnOptimizeSelected.setText(QCoreApplication.translate("OptimizeRandomCount", u"\u4f18\u5316\u6240\u9009\u5e73\u53f0", None))
-#if QT_CONFIG(tooltip)
-        self.btnOptimizeAll.setToolTip(QCoreApplication.translate("OptimizeRandomCount", u"\u76f4\u63a5\u4fee\u6539\u6240\u6709\u5e73\u53f0\u7684 Inclusion\uff1a\u6bcf\u4e2a\u5e73\u53f0\u4f7f\u7528\u8be5\u5e73\u53f0\u914d\u7f6e\u7684\u5141\u8bb8\u6570\u91cf\uff1b\u8d85\u51fa\u6240\u6709\u5e73\u53f0\u4e0a\u9650\u7684\u5c3e\u90e8\u5bf9\u8c61\u76f4\u63a5\u5168\u5c40\u505c\u7528\uff0c\u5176\u4f59\u6309\u5e73\u53f0\u5148 unlink \u518d\u505c\u7528\u3002", None))
-#endif // QT_CONFIG(tooltip)
-        self.btnOptimizeAll.setText(QCoreApplication.translate("OptimizeRandomCount", u"\u4f18\u5316\u5168\u90e8\u5e73\u53f0", None))
+        self.btnOptimize.setText(QCoreApplication.translate("OptimizeRandomCount", u"\u4f18\u5316", None))
     # retranslateUi
 

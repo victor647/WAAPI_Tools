@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
 
 from libraries.multi_thread import batch_processor
+from libraries.table_view.table_csv_export import export_table_view_csv
 from libraries.table_view.table_facade import TableFacade
 from data import user_config
 from libraries.utils.vcs import vcs_utils
@@ -77,12 +78,13 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
         self.load_platforms()
         self.sync_language_filter_buttons()
         self.load_soundbanks_info_settings()
-        self.lblSoundBanksInfoStatus.setText("请点击「分析」开始统计")
+        self.statusbar.showMessage("请点击「分析」开始统计")
         self.__language_filter_ready = True
 
     # 绑定信号槽（控件来自 ui/MediaSize.ui）
     def setup_triggers(self):
         self.btnAnalyze.clicked.connect(self.__start_measuring)
+        self.btnExportCsv.clicked.connect(self.export_csv)
         self.tblMediaSize.doubleClicked.connect(self.__on_table_double_clicked)
         self.cbbPlatform.currentIndexChanged.connect(self.on_platform_selected)
         self.btnChooseSoundBanksInfo.clicked.connect(self.choose_soundbanks_info)
@@ -96,6 +98,9 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
         source_row = self.__table.get_source_row(index)
         if 0 <= source_row < len(self.__objects):
             waapi_utils.select_objects_in_wwise([self.__objects[source_row]])
+
+    def export_csv(self):
+        export_table_view_csv(self.tblMediaSize, self, "Media_Size_Stats")
 
     # 当前平台名（读工程信息里的 currentPlatformId）
     @staticmethod
@@ -169,11 +174,11 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
 
     def update_soundbanks_info_status(self, text: str = None):
         if text is not None:
-            self.lblSoundBanksInfoStatus.setText(text)
+            self.statusbar.showMessage(text)
         elif not self.__soundbanks_info_path:
-            self.lblSoundBanksInfoStatus.setText("仅使用本地 wem")
+            self.statusbar.showMessage("仅使用本地 wem")
         else:
-            self.lblSoundBanksInfoStatus.setText("等待读取 XML")
+            self.statusbar.showMessage("等待读取 XML")
 
     def choose_soundbanks_info(self):
         if batch_processor.is_busy():
@@ -312,7 +317,7 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
 
     # 参数变更后只提示，由用户点击「分析」手动刷新
     def mark_analysis_pending(self, message: str):
-        self.lblSoundBanksInfoStatus.setText(message)
+        self.statusbar.showMessage(message)
         self.btnAnalyze.setEnabled(True)
 
     # 为每个对象创建一行并异步统计
@@ -320,7 +325,7 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
         if batch_processor.is_busy():
             message = batch_processor.busy_message('统计媒体资源大小')
             Logger().warning(message)
-            self.lblSoundBanksInfoStatus.setText(message)
+            self.statusbar.showMessage(message)
             return
         self.__soundbanks_info_path = self.iptSoundBanksInfoPath.text().strip()
         self.__xml_index = None
@@ -339,7 +344,7 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
             self.update_soundbanks_info_status()
             message = '主窗口没有勾选可用于「媒体资源大小统计」的对象'
             Logger().warning(message)
-            self.lblSoundBanksInfoStatus.setText(message)
+            self.statusbar.showMessage(message)
             return
         self.update_xml_from_vcs()
         self.resolve_language_filter()
@@ -359,7 +364,7 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
                 self.__node_root.append(root_index)
         if not self.__nodes:
             self.update_soundbanks_info_status()
-            self.lblSoundBanksInfoStatus.setText('没有可统计的节点')
+            self.statusbar.showMessage('没有可统计的节点')
             return
         self.btnAnalyze.setEnabled(False)
         started = batch_processor.create_async(
@@ -372,7 +377,7 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
         )
         if not started:
             self.btnAnalyze.setEnabled(True)
-            self.lblSoundBanksInfoStatus.setText(
+            self.statusbar.showMessage(
                 batch_processor.busy_message('统计媒体资源大小')
             )
 
@@ -568,5 +573,5 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
 
     def __on_measuring_interrupted(self):
         self.btnAnalyze.setEnabled(True)
-        self.lblSoundBanksInfoStatus.setText('统计中断，请点击「分析」重试')
+        self.statusbar.showMessage('统计中断，请点击「分析」重试')
         Logger().warning('媒体资源大小统计中断')

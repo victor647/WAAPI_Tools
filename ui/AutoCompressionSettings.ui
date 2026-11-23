@@ -381,25 +381,6 @@
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="QLabel" name="lblNameStatus">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-             <horstretch>1</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="wordWrap">
-            <bool>true</bool>
-           </property>
-           <property name="toolTip">
-            <string>从根节点往下遍历：节点名包含配置的关键词时，就给该节点设置对应的 Conversion（同一节点命中多个关键词时按列表顺序取第一个）。</string>
-           </property>
-          </widget>
-         </item>
         </layout>
        </item>
       <item>
@@ -479,25 +460,6 @@
            </property>
            <property name="toolTip">
             <string>分析出「当前 Conversion 不是 OutputBus 映射指定的那一个」的节点（表格里标红）。勾选时按映射表改写这些节点，不勾选时跳过它们、保留原有设置。</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblBusStatus">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-             <horstretch>1</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="wordWrap">
-            <bool>true</bool>
-           </property>
-           <property name="toolTip">
-            <string>从根节点往下遍历：节点的有效 OutputBus（含从上层继承的总线）命中映射时，就给该节点设置对应的 Conversion；父节点已命中时不再匹配其子节点。</string>
            </property>
           </widget>
          </item>

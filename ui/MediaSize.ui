@@ -111,13 +111,6 @@
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QLabel" name="lblSoundBanksInfoStatus">
-       <property name="text">
-        <string>仅使用本地 wem</string>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
@@ -148,7 +141,20 @@
        </property>
       </widget>
      </item>
+     <item>
+      <widget class="QPushButton" name="btnExportCsv">
+       <property name="toolTip">
+        <string>把当前表格内容导出为 CSV 文件。</string>
+       </property>
+       <property name="text">
+        <string>导出 CSV</string>
+       </property>
+      </widget>
+     </item>
     </layout>
+   </item>
+   <item>
+    <widget class="QStatusBar" name="statusbar"/>
    </item>
   </layout>
  </widget>

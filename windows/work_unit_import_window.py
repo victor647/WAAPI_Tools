@@ -88,6 +88,7 @@ class WorkUnitImporter(BaseDialog, Ui_WorkUnitImporter):
         rel_path = path[index:]
         self.__sourceProjectPath = path[:index]
         self.__objectCount = 0
+        self.statusbar.clearMessage()
         folder_path = os.path.dirname(rel_path)
         folder = waapi_utils.find_object_by_path(folder_path)
         if not folder:
@@ -96,8 +97,7 @@ class WorkUnitImporter(BaseDialog, Ui_WorkUnitImporter):
             for node in root.find('AudioObjects'):
                 self.parse_node(node, folder)
             Logger().info('导入完成，共导入{self.__objectCount}个对象！')
-        self.lblCurrentObject.setText('')
-        self.lblObjectCount.setText('')
+        self.statusbar.showMessage(f'导入完成，共导入 {self.__objectCount} 个对象')
 
     # 遍历Wwu节点
     def parse_node(self, node: ElementTree, parent_obj: WwiseObject):
@@ -110,9 +110,10 @@ class WorkUnitImporter(BaseDialog, Ui_WorkUnitImporter):
         obj_name = node.attrib.name
         obj_path = str(os.path.join(parent_obj.path, obj_name))
         obj = waapi_utils.find_object_by_path(obj_path)
-        self.lblCurrentObject.setText(obj_name)
         self.__objectCount += 1
-        self.lblObjectCount.setText(f'已导入{self.__objectCount}个对象')
+        self.statusbar.showMessage(
+            f'正在导入 {obj_name}（已导入 {self.__objectCount} 个对象）'
+        )
         self.repaint()
         if not obj:
             obj = waapi_utils.create_child_object(obj_name, obj_type, parent_obj)

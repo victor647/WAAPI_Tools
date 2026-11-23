@@ -639,6 +639,8 @@ Boss        包含 Boss
     </property>
     <addaction name="actCalculateMediaSize"/>
     <addaction name="actMediaDuplicate"/>
+    <addaction name="actEventMediaStats"/>
+    <addaction name="actWemFormatStats"/>
     <addaction name="actPropertyQuery"/>
    </widget>
    <widget class="QMenu" name="mnuCommon">
@@ -867,6 +869,22 @@ Boss        包含 Boss
   <action name="actMediaDuplicate">
    <property name="text">
     <string>媒体查重</string>
+   </property>
+  </action>
+  <action name="actEventMediaStats">
+   <property name="toolTip">
+    <string>读取 SoundBanksInfo.xml，统计每个自动定义 Event Bank 包含的 Media 数量和媒体总大小。</string>
+   </property>
+   <property name="text">
+    <string>EventMedia 映射统计</string>
+   </property>
+  </action>
+  <action name="actWemFormatStats">
+   <property name="toolTip">
+    <string>统计指定文件夹中所有 wem 的格式、大小、采样率、时长等信息。</string>
+   </property>
+   <property name="text">
+    <string>WEM 格式统计</string>
    </property>
   </action>
   <action name="actPropertyQuery">

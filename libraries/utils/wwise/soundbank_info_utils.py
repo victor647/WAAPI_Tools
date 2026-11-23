@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Callable
 
 from libraries.utils.wwise import wem_utils
+from libraries.utils.text_filter import TextFilter
 
 
 @dataclass
@@ -277,6 +278,326 @@ class SoundBankInfoMediaEntry:
     language: str
     streaming: bool
     location: str
+
+
+@dataclass
+class EventMediaFile:
+    media_id: str = ""
+    original_path: str = ""
+    packed_path: str = ""
+    cache_path: str = ""
+    language: str = ""
+    streaming: bool = False
+    location: str = ""
+    size_bytes: int | None = None
+
+
+@dataclass
+class EventMediaEntry:
+    event_name: str
+    event_id: str = ""
+    bank_path: str = ""
+    language: str = ""
+    media_files: list[EventMediaFile] = field(default_factory=list)
+
+    @property
+    def media_count(self) -> int:
+        return len(self.media_files)
+
+    @property
+    def total_size_bytes(self) -> int:
+        return sum(
+            media_file.size_bytes
+            for media_file in self.media_files
+            if media_file.size_bytes is not None
+        )
+
+    @property
+    def missing_size_count(self) -> int:
+        return sum(
+            1
+            for media_file in self.media_files
+            if media_file.size_bytes is None
+        )
+
+
+@dataclass
+class EventMediaResult:
+    platform: str = ""
+    project_root: str = ""
+    source_files_root: str = ""
+    soundbanks_root: str = ""
+    external_sources_output_root: str = ""
+    soundbank_count: int = 0
+    media_file_count: int = 0
+    missing_size_count: int = 0
+    events: list[EventMediaEntry] = field(default_factory=list)
+
+
+# 读取自动定义的 Event Bank，统计每个 Event 引用的媒体数量与合计大小。
+# 筛选条件按 Event 名称做不区分大小写的包含匹配，在解析阶段直接跳过不匹配的 Bank。
+def find_event_media(
+    xml_path: str | Path,
+    name_filter: str = "",
+    progress_callback: Callable[[int], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> EventMediaResult:
+    path = Path(xml_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"文件不存在：{path}")
+
+    result = EventMediaResult()
+    project_root_text = ""
+    source_files_root_text = ""
+    soundbanks_root_text = ""
+    external_sources_output_root_text = ""
+    text_filter = TextFilter(name_filter)
+    processed = 0
+
+    try:
+        context = ET.iterparse(str(path), events=("start", "end"))
+        for event, element in context:
+            local_name = _local_name(element.tag)
+            if event == "start":
+                if local_name == "SoundBanksInfo":
+                    result.platform = (
+                        element.get("Platform") or element.get("BasePlatform") or ""
+                    )
+                continue
+
+            if local_name == "ProjectRoot":
+                project_root_text = (element.text or "").strip()
+                continue
+            if local_name == "SourceFilesRoot":
+                source_files_root_text = (element.text or "").strip()
+                continue
+            if local_name == "SoundBanksRoot":
+                soundbanks_root_text = (element.text or "").strip()
+                continue
+            if local_name == "ExternalSourcesOutputRoot":
+                external_sources_output_root_text = (element.text or "").strip()
+                continue
+            if local_name != "SoundBank":
+                continue
+
+            processed += 1
+            if cancel_check is not None and cancel_check():
+                raise InterruptedError
+            if progress_callback is not None and processed % 100 == 0:
+                progress_callback(processed)
+
+            # 只统计自动定义的 Event Bank；User/Bus 等自定义 Bank 排除
+            bank_type = (element.get("Type") or "").strip().casefold()
+            if bank_type != "event":
+                element.clear()
+                continue
+
+            result.soundbank_count += 1
+            event_name = _child_text(element, "ShortName")
+            if not event_name:
+                event_name = _child_text(element, "ObjectPath").rsplit("\\", 1)[-1]
+            if not text_filter.matches_text(event_name):
+                element.clear()
+                continue
+
+            media_files: list[EventMediaFile] = []
+            seen_media: set[str] = set()
+            media_element = None
+            for child in element:
+                if _local_name(child.tag) == "Media":
+                    media_element = child
+                    break
+            if media_element is not None:
+                for file_element in media_element:
+                    if _local_name(file_element.tag) != "File":
+                        continue
+                    media_id = file_element.get("Id") or ""
+                    original_path = _child_text(file_element, "ShortName")
+                    packed_path = _child_text(file_element, "Path")
+                    cache_path = _child_text(file_element, "CachePath")
+                    if not media_id and not packed_path and not cache_path:
+                        continue
+                    media_key = (
+                        media_id.casefold()
+                        if media_id else _path_key(packed_path or cache_path)
+                    )
+                    if media_key in seen_media:
+                        continue
+                    seen_media.add(media_key)
+                    location = file_element.get("Location") or ""
+                    media_files.append(EventMediaFile(
+                        media_id=media_id,
+                        original_path=original_path,
+                        packed_path=packed_path,
+                        cache_path=cache_path,
+                        language=file_element.get("Language") or "",
+                        streaming=(
+                            (file_element.get("Streaming") or "").casefold() == "true"
+                            or location.casefold() == "streaming"
+                        ),
+                        location=location,
+                    ))
+
+            result.events.append(EventMediaEntry(
+                event_name=event_name,
+                event_id=element.get("Id") or "",
+                bank_path=_child_text(element, "Path"),
+                language=element.get("Language") or "",
+                media_files=media_files,
+            ))
+            result.media_file_count += len(media_files)
+            element.clear()
+    except ET.ParseError as exc:
+        raise ValueError(f"SoundBanksInfo.xml 解析失败：{exc}") from exc
+
+    if progress_callback is not None:
+        progress_callback(processed)
+    soundbanks_root = _resolve_soundbanks_root(path.parent, soundbanks_root_text)
+    result.soundbanks_root = str(soundbanks_root)
+    if project_root_text:
+        result.project_root = str(
+            _resolve_soundbanks_root(path.parent, project_root_text)
+        )
+    if source_files_root_text:
+        result.source_files_root = str(
+            _resolve_soundbanks_root(path.parent, source_files_root_text)
+        )
+    if external_sources_output_root_text:
+        result.external_sources_output_root = str(
+            _resolve_soundbanks_root(
+                path.parent, external_sources_output_root_text
+            )
+        )
+    result.events.sort(key=lambda entry: entry.event_name.casefold())
+    return result
+
+
+# 为 Event 引用的媒体补全实际文件大小；只 stat 文件，不读取 wem 头
+def fill_event_media_sizes(
+    result: EventMediaResult,
+    xml_path: str | Path,
+    progress_callback: Callable[[int, int], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> None:
+    xml_dir = Path(xml_path).parent
+    project_root = Path(result.project_root) if result.project_root else None
+    source_files_root = (
+        Path(result.source_files_root) if result.source_files_root else None
+    )
+    external_output_root = (
+        Path(result.external_sources_output_root)
+        if result.external_sources_output_root else None
+    )
+    soundbanks_root = (
+        Path(result.soundbanks_root) if result.soundbanks_root else xml_dir
+    )
+    platform = result.platform
+    size_cache: dict[str, int | None] = {}
+    total = result.media_file_count
+    processed = 0
+    missing = 0
+    if progress_callback is not None:
+        progress_callback(0, total)
+
+    for entry in result.events:
+        for media_file in entry.media_files:
+            if cancel_check is not None and cancel_check():
+                raise InterruptedError
+            resolved = _resolve_event_media_path(
+                media_file,
+                xml_dir,
+                soundbanks_root,
+                project_root,
+                source_files_root,
+                external_output_root,
+                platform,
+            )
+            size = None
+            if resolved is not None:
+                cache_key = str(resolved).casefold()
+                if cache_key not in size_cache:
+                    try:
+                        size_cache[cache_key] = resolved.stat().st_size
+                    except OSError:
+                        size_cache[cache_key] = None
+                size = size_cache[cache_key]
+            media_file.size_bytes = size
+            if size is None:
+                missing += 1
+            processed += 1
+            if progress_callback is not None and processed % 100 == 0:
+                progress_callback(processed, total)
+
+    if progress_callback is not None:
+        progress_callback(processed, total)
+    result.missing_size_count = missing
+
+
+def _resolve_event_media_path(
+    media_file: EventMediaFile,
+    xml_dir: Path,
+    soundbanks_root: Path,
+    project_root: Path | None,
+    source_files_root: Path | None,
+    external_output_root: Path | None,
+    platform: str,
+) -> Path | None:
+    for value, is_cache in (
+        (media_file.packed_path, False),
+        (media_file.cache_path, True),
+    ):
+        if not value:
+            continue
+        for candidate in _event_media_candidates(
+            value,
+            is_cache,
+            xml_dir,
+            soundbanks_root,
+            project_root,
+            source_files_root,
+            external_output_root,
+            platform,
+        ):
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def _event_media_candidates(
+    value: str,
+    is_cache: bool,
+    xml_dir: Path,
+    soundbanks_root: Path,
+    project_root: Path | None,
+    source_files_root: Path | None,
+    external_output_root: Path | None,
+    platform: str,
+) -> list[Path]:
+    path = Path(value)
+    if path.is_absolute():
+        return [path]
+
+    candidates: list[Path] = []
+    if is_cache:
+        if source_files_root is not None:
+            candidates.append(source_files_root / path)
+        if project_root is not None and platform:
+            candidates.append(project_root / ".cache" / platform / path)
+    else:
+        if platform and xml_dir.name.casefold() == "sounds":
+            candidates.append(
+                xml_dir.parent / "ExtraSounds" / platform / path
+            )
+        candidates.extend([soundbanks_root / path, xml_dir / path])
+        if external_output_root is not None:
+            candidates.append(external_output_root / path)
+        if project_root is not None and platform:
+            candidates.append(
+                project_root / "GeneratedSoundBanks" / platform / path
+            )
+    if is_cache and project_root is not None:
+        candidates.append(project_root / path)
+    return list(dict.fromkeys(candidates))
 
 
 # SoundBanksInfo.xml 不记录 wem 字节大小，只记录打包路径/CachePath。

@@ -146,8 +146,7 @@ class OptimizeRandomCountWindow(BaseAnalysisDialog, Ui_OptimizeRandomCount):
 
     def setup_triggers(self):
         self.btnAnalyze.clicked.connect(self.analyze)
-        self.btnOptimizeSelected.clicked.connect(self.optimize_selected_platforms)
-        self.btnOptimizeAll.clicked.connect(self.optimize_all_platforms)
+        self.btnOptimize.clicked.connect(self.optimize)
         self.cbxOnlyOverLimit.toggled.connect(self.on_only_over_limit_toggled)
         self.cbxShowMultiGroup.toggled.connect(self.on_show_multi_group_toggled)
         self.cbxSelectAllPlatforms.toggled.connect(self.on_select_all_platforms_toggled)
@@ -200,7 +199,7 @@ class OptimizeRandomCountWindow(BaseAnalysisDialog, Ui_OptimizeRandomCount):
                 else Qt.CheckState.Unchecked
             )
             select_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            select_item.setToolTip(f'勾选后「优化所选平台」会处理 {platform}')
+            select_item.setToolTip(f'勾选后「优化」会处理 {platform}')
             table.setItem(ALLOWED_SELECT_ROW, column, select_item)
             item = QTableWidgetItem(str(allowed_by_platform.get(platform, default_allowed)))
             item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -873,14 +872,11 @@ class OptimizeRandomCountWindow(BaseAnalysisDialog, Ui_OptimizeRandomCount):
         user_config.set_optimize_random_show_multi_group(checked)
         self.apply_row_filter()
 
-    def optimize_selected_platforms(self):
-        self.start_optimize(selected_only=True)
+    def optimize(self):
+        self.start_optimize()
 
-    def optimize_all_platforms(self):
-        self.start_optimize(selected_only=False)
-
-    # 执行优化：所选平台只处理勾选平台；全部平台忽略勾选状态处理所有平台
-    def start_optimize(self, selected_only: bool):
+    # 执行优化：只处理勾选平台；勾选全部平台时自动使用全平台尾对象优化
+    def start_optimize(self):
         if self.is_busy():
             Logger().warning('已有任务正在运行，请等它结束后再优化')
             return
@@ -889,15 +885,12 @@ class OptimizeRandomCountWindow(BaseAnalysisDialog, Ui_OptimizeRandomCount):
         if not self.__platforms:
             Logger().warning('未读取到工程平台，无法优化随机容器')
             return
-        if selected_only:
-            platforms = self.selected_platforms()
-            if not platforms:
-                message = '请先在「随机数限制」表格中勾选至少一个需要优化的平台。'
-                Logger().warning(message)
-                QMessageBox.warning(self, '未选择平台', message)
-                return
-        else:
-            platforms = list(self.__platforms)
+        platforms = self.selected_platforms()
+        if not platforms:
+            message = '请先在「随机数限制」表格中勾选至少一个需要优化的平台。'
+            Logger().warning(message)
+            QMessageBox.warning(self, '未选择平台', message)
+            return
         # 优化依赖分析结果（各平台启用数量）；没有分析或分析被中断时先提示，避免按空数据执行
         if not self.__entries or any(not entry.get('counts') for entry in self.__entries):
             message = ('还没有分析结果。请先点击「分析」，等分析完成后再优化。'
@@ -935,7 +928,7 @@ class OptimizeRandomCountWindow(BaseAnalysisDialog, Ui_OptimizeRandomCount):
             f'{platform}={self.__running_allowed_by_platform[platform]}'
             for platform in platforms
         )
-        title = '优化所选平台' if selected_only else '优化全部平台'
+        title = '优化随机数量'
         work_items = [
             (row, self.__entries[row]['container'])
             for row in selected_rows
