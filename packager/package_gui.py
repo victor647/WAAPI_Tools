@@ -2,8 +2,8 @@
 """仅构建 GUI：产出 ``packager/dist/WAAPI_Tools/``（独立 ``_internal``）。
 
 使用 ``WAAPI_Tools_GUI.spec``。与 ``package_mcp.py`` 分别运行后，用 ``publish_merged.py``
-将两边合并拷贝到发布目录（默认 ``S:/sound_tools/waapi_tools``，即 Wwise Add-ons
-通过 ``../../../sound_tools/waapi_tools`` 相对引用的目录）。
+将两边合并拷贝到发布目录（默认 ``G:/H74_Wwise/S2_Dev/dm130/Add-ons/waapi-tools``，
+与 Wwise 工程的 ``Add-ons/Commands`` 同级）。
 """
 
 from __future__ import annotations

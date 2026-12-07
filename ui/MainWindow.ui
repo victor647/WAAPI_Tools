@@ -727,6 +727,8 @@ Boss        包含 Boss
     <addaction name="actExportObjectList"/>
     <addaction name="actImportObjectList"/>
     <addaction name="actDumpObjectProperties"/>
+    <addaction name="actDumpObjectNotes"/>
+    <addaction name="actImportObjectNotes"/>
     <addaction name="separator"/>
     <addaction name="actImportWorkUnit"/>
     <widget class="QMenu" name="mnuImportFmod">
@@ -1224,7 +1226,17 @@ Boss        包含 Boss
   </action>
   <action name="actDumpObjectProperties">
    <property name="text">
-    <string>导出全部属性（JSON）</string>
+    <string>导出全部属性</string>
+   </property>
+  </action>
+  <action name="actDumpObjectNotes">
+   <property name="text">
+    <string>导出备注</string>
+   </property>
+  </action>
+  <action name="actImportObjectNotes">
+   <property name="text">
+    <string>导入备注</string>
    </property>
   </action>
   <action name="actImportFMODEvent">

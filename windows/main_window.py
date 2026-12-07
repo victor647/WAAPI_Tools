@@ -2,6 +2,7 @@ from collections.abc import Callable
 from datetime import datetime
 from functools import partial
 import json
+from pathlib import Path
 import threading
 
 import clipboard
@@ -25,7 +26,8 @@ from libraries.wwise_object import WwiseObject, WwiseObjectType
 from libraries.utils.wwise import compression_utils
 from table.wwise_object_table_gui import WwiseTableImpl
 from table.wwise_object_table import WwiseTableDisplayMode
-from table.wwise_table_headers import CHECK_BOX_COL, COMMON_HEADERS, ENABLE_COL, TABLE_DISPLAY_MODE_LABELS, PATH_COL
+from table.wwise_table_headers import CHECK_BOX_COL, COMMON_HEADERS, DESCRIPTION_COL, ENABLE_COL, \
+    TABLE_DISPLAY_MODE_LABELS, PATH_COL
 from windows.audio_silence_trim_window import AudioSilenceTrimWindow as AudioSilenceTrimWindow
 from windows.loudness_adjustment_window import LoudnessAdjustmentWindow as LoudnessAdjustmentWindow
 from windows.multi_language_compare_window import MultiLanguageCompareWindow as MultiLanguageCompareWindow
@@ -742,6 +744,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.actImportObjectList.triggered.connect(self.import_object_list)
         self.actExportObjectList.triggered.connect(self.export_object_list)
         self.actDumpObjectProperties.triggered.connect(self.dump_all_properties)
+        self.actDumpObjectNotes.triggered.connect(self.dump_all_notes)
+        self.actImportObjectNotes.triggered.connect(self.import_notes)
         self.actProjectSettings.triggered.connect(self.open_project_settings_window)
         # 编辑菜单
         self.actUndo.triggered.connect(self.undo_last_group)
@@ -1053,6 +1057,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             return
         object_ids = [str(item) for item in data.get("object_ids") or []]
         self.load_objects_by_request(object_ids, bool(data.get("from_wwise")))
+        self._bring_to_front()
+
+    # 把主窗口从最小化恢复并激活到前台
+    def _bring_to_front(self):
         if self.isMinimized():
             self.showNormal()
         self.raise_()
@@ -1069,13 +1077,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         except CannotConnectToWaapiException:
             Logger().warning("无法连接到Wwise，请确认Wwise工程已打开且已启用Authoring API")
             return
+        normalized_ids = [self._normalize_wwise_object_id(raw_id) for raw_id in object_ids]
+        # 一次批量查询取回全部对象，避免上千个对象时逐个调用把界面卡住
+        fetched = {str(obj.id).upper(): obj for obj in waapi_utils.get_objects_by_ids(normalized_ids) if obj.is_valid}
         objects = []
-        for raw_id in object_ids:
-            obj = waapi_utils.get_full_info_from_obj_id(self._normalize_wwise_object_id(raw_id))
-            if obj.is_valid:
-                objects.append(obj)
-            else:
+        for raw_id, normalized_id in zip(object_ids, normalized_ids):
+            obj = fetched.get(normalized_id.upper())
+            if obj is None:
                 Logger().debug(f"无法解析Wwise对象ID，已跳过：{raw_id}")
+            else:
+                objects.append(obj)
         if not objects:
             Logger().warning("Wwise右键传入的对象均无法在工程中解析，请确认已打开正确的Wwise工程")
             return
@@ -1872,6 +1883,142 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         if not self.__dump_only_writable:
             return values
         return common_utils.writable_property_values(values)
+
+    # 导出备注：只导出表格中备注非空的对象，JSON 为 {对象路径: 备注文本}
+    def dump_all_notes(self):
+        objects = self.get_visible_objects()
+        if not objects:
+            Logger().warning("表格为空，暂无可导出的对象")
+            return
+        if self.is_busy():
+            Logger().warning(self.busy_message("导出备注"))
+            return
+        file_path, _selected_filter = QFileDialog.getSaveFileName(
+            self, "导出备注",
+            f"Wwise_ObjectNotes_{datetime.now():%Y%m%d_%H%M%S}.json",
+            "JSON (*.json)",
+        )
+        if not file_path:
+            return
+        # 按「查询分页大小」分批读取备注，进度条每页步进一次
+        page_size = max(1, user_config.get_tool_page_size())
+        tasks = [objects[start:start + page_size] for start in range(0, len(objects), page_size)]
+        self.__notes_dump_objects = list(objects)
+        self.__notes_dump_file_path = file_path
+        self.__notes_by_id = {}
+        Logger().info(f"开始导出 {len(objects)} 个对象的备注…")
+        started = batch_processor.create_async(
+            tasks,
+            self._dump_notes_page,
+            "导出备注",
+            on_finished=self._on_dump_notes_finished,
+            progress_text_func=lambda _index, task: f"读取备注（{len(task)} 个）",
+        )
+        if not started:
+            Logger().warning(self.busy_message("导出备注"))
+
+    # 批处理线程：读取一页对象的备注
+    def _dump_notes_page(self, _index: int, task: list) -> bool:
+        values = waapi_utils.get_objects_properties(task, ['notes'])
+        for obj in task:
+            self.__notes_by_id[obj.id] = values.get(obj.id, {}).get('notes')
+        return True
+
+    # 全部读完后按表格顺序组装 {路径: 备注}，只保留非空备注
+    def _on_dump_notes_finished(self):
+        payload = {}
+        for obj in self.__notes_dump_objects:
+            notes = self.__notes_by_id.get(obj.id)
+            if isinstance(notes, str) and notes.strip():
+                payload[obj.path] = notes
+        if not io_utils.export_to_json_path(payload, self.__notes_dump_file_path):
+            QMessageBox.warning(
+                self, "导出备注", f"写入 JSON 文件失败：\n{self.__notes_dump_file_path}"
+            )
+            return
+        Logger().info(f"已导出 {len(payload)} 个对象的备注：{self.__notes_dump_file_path}")
+        QMessageBox.information(
+            self, "导出备注",
+            f"已导出 {len(payload)} 个对象的备注：\n{self.__notes_dump_file_path}",
+        )
+
+    # 导入备注：读取 {对象路径: 备注文本} 的 JSON，按路径查找对象并写回 Notes
+    def import_notes(self):
+        if self.is_busy():
+            Logger().warning(self.busy_message("导入备注"))
+            return
+        file_path, _selected_filter = QFileDialog.getOpenFileName(
+            self, "导入备注", "", "JSON (*.json)",
+        )
+        if not file_path:
+            return
+        try:
+            payload = json.loads(Path(file_path).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as e:
+            Logger().error(f"读取备注 JSON 失败：{file_path} ({e})")
+            QMessageBox.warning(self, "导入备注", f"读取 JSON 文件失败：\n{file_path}\n{e}")
+            return
+        if not isinstance(payload, dict):
+            Logger().warning("导入备注失败：JSON 顶层应为 {对象路径: 备注文本}")
+            QMessageBox.warning(self, "导入备注", "JSON 格式不正确：顶层应为 {对象路径: 备注文本}")
+            return
+        entries = [(path, notes) for path, notes in payload.items()
+                   if isinstance(path, str) and path and isinstance(notes, str)]
+        skipped = len(payload) - len(entries)
+        if not entries:
+            Logger().warning("导入备注失败：JSON 中没有可导入的备注数据")
+            return
+        self.__notes_import_updated = {}
+        self.__notes_import_missing = 0
+        self.__notes_import_failed = 0
+        self.__notes_import_skipped = skipped
+        # 整批导入算一个撤销组，Wwise 里可一步撤销
+        self.add_undo_group_name("导入备注")
+        Logger().info(f"开始导入 {len(entries)} 条备注…")
+        started = batch_processor.create_async(
+            entries,
+            self._import_notes_entry,
+            "导入备注",
+            on_finished=self._on_import_notes_finished,
+            progress_text_func=lambda _index, entry: entry[0],
+            undo_group="导入备注",
+        )
+        if not started:
+            Logger().warning(self.busy_message("导入备注"))
+
+    # 批处理线程：按路径找到对象后写入备注
+    def _import_notes_entry(self, _index: int, entry: tuple) -> bool:
+        path, notes = entry
+        obj = waapi_utils.find_object_by_path(path)
+        if not obj or not obj.is_valid:
+            self.__notes_import_missing += 1
+            Logger().debug(f"导入备注时未找到对象：{path}")
+            return True
+        if waapi_utils.set_object_notes(obj, notes):
+            self.__notes_import_updated[path] = notes
+        else:
+            self.__notes_import_failed += 1
+            Logger().error(f"导入备注写入失败：{path}")
+        return True
+
+    # 全部写完后同步表格备注列并汇总结果
+    def _on_import_notes_finished(self):
+        # JSON 来自本工具导出的路径，直接按路径更新表格里对应行的备注列
+        if self.__notes_import_updated:
+            for row, row_data in enumerate(self.table.data):
+                notes = self.__notes_import_updated.get(row_data.path)
+                if notes is not None:
+                    row_data[DESCRIPTION_COL] = notes
+                    self.table.model.refresh_cell(row, DESCRIPTION_COL)
+        message = f"备注导入完成：更新 {len(self.__notes_import_updated)} 个对象"
+        if self.__notes_import_missing:
+            message += f"，{self.__notes_import_missing} 个路径未找到"
+        if self.__notes_import_failed:
+            message += f"，{self.__notes_import_failed} 个写入失败"
+        if self.__notes_import_skipped:
+            message += f"，跳过 {self.__notes_import_skipped} 条无效数据"
+        Logger().info(message)
+        QMessageBox.information(self, "导入备注", message)
 
     # 导入Work Unit
     @staticmethod

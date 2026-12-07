@@ -8,6 +8,8 @@ ACTION_HELP = {
     "actExportObjectList": "把表格当前对象导出为文件：单列导出 TXT，多列导出 CSV。",
     "actImportObjectList": "从 CSV 导入对象列表：文件需包含“路径”列，按路径在工程中解析后填入表格。",
     "actDumpObjectProperties": "把表格当前所有对象的属性与引用值导出为 JSON（只读，不改工程；按类型分页读取，大表格会显示进度条）。可在 设置 → 工具行为 选择是否只导出可写属性。",
+    "actDumpObjectNotes": "把表格当前所有对象的备注（Notes）导出为 JSON（只读，不改工程；仅导出非空备注，key 为对象路径，value 为备注文本）。",
+    "actImportObjectNotes": "把「导出备注」生成的 {对象路径: 备注文本} 导入回 Wwise（按路径查找对象并覆盖 Notes；整批算一个撤销组，未找到的路径会跳过并汇总提示）。",
     # 编辑
     "actUndo": "撤销上一步操作；工具执行的改动整批算一组，菜单项会显示该组对应的工具名。",
     "actRedo": "重做被撤销的操作；菜单项显示将要点回复的那个工具撤销组。",
@@ -91,7 +93,7 @@ ACTION_HELP = {
     "actClearInclusions": "清空 Bank 的全部包含项。",
     "actGenerateEventBankMap": "生成事件与 Bank 的对应关系表。",
     # 统计
-    "actCalculateMediaSize": "打开“媒体资源大小”统计窗口：点击「分析」后对主窗口「选中」列已勾选的对象逐个统计 wav/内存 wem/流式 wem、源文件数与压缩比，并显示合计。",
+    "actCalculateMediaSize": "打开“媒体资源大小”统计窗口：先选择 Wwise 内部读取或 SoundBanksInfo 数据源模式，再点击「分析」对主窗口「选中」列已勾选的对象逐个统计 wav/内存 wem/流式 wem、源文件数与压缩比，并显示合计。Wwise 模式使用当前工程平台；SoundBanksInfo 模式按 XML 内的平台读取 wem。",
     "actMediaDuplicate": "打开“媒体查重”窗口：选择 SoundBanksInfo.xml，找出同一 SFX 原始音频路径对应多个打包 wem 的情况，并统计引用 Event 数；可自动处理 Sound循环、淡入淡出和效果器渲染问题（合并为一个撤销组，表格行右键可“一键处理”该条），表格“当前状态”会显示处理结果；双击或右键查看 wem/Event/Trim 明细，详情表中可右键“以本条为参考处理”同步其他 wem 的相关设置，在原始音频路径列右键可打开音频预览，在 Event 名称列右键可复制或选中。",
     "actEventMediaStats": "打开“EventMedia 映射统计”窗口：读取 SoundBanksInfo.xml，只统计自动定义的 Event Bank，列出每个 Event 的 Media 数量和媒体总大小；右键或双击可查看每条 Media 的 ShortName、Path、WAV 大小和 WEM 大小；可按 Event 名称、Media 数量阈值和媒体大小阈值筛选，筛选在解析阶段生效；超过阈值标 Warning，超过两倍标 Danger。",
     "actWemFormatStats": "打开“WEM 格式统计”窗口：选择或输入文件夹后点击「统计」，递归扫描所有 .wem 文件并列出格式、大小、采样率、位深、码率、时长等信息。",

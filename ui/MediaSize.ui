@@ -17,22 +17,39 @@
    <item>
     <layout class="QHBoxLayout" name="optionRow">
      <item>
-      <widget class="QLabel" name="lblPlatform">
+      <widget class="QLabel" name="lblMode">
        <property name="text">
-        <string>平台</string>
+        <string>模式</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="cbbPlatform">
-       <property name="minimumSize">
-        <size>
-         <width>150</width>
-         <height>0</height>
-        </size>
-       </property>
+      <widget class="QRadioButton" name="rbnModeWwise">
        <property name="toolTip">
-        <string>切换后同步修改 Wwise 里的当前平台；点击「分析」后按新平台统计（wem 大小只统计当前平台）。</string>
+        <string>只读取当前 Wwise 工程平台的 convertedWemFilePath，不使用 SoundBanksInfo.xml。</string>
+       </property>
+       <property name="text">
+        <string>Wwise 内部读取</string>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="rbnModeXml">
+       <property name="toolTip">
+        <string>只按 SoundBanksInfo.xml 里的平台和打包 wem 路径统计，不读取 Wwise 当前平台的 convertedWemFilePath。</string>
+       </property>
+       <property name="text">
+        <string>SoundBanksInfo</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="lblPlatform">
+       <property name="text">
+        <string>当前平台：-</string>
        </property>
       </widget>
      </item>
@@ -82,36 +99,38 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="xmlRow">
-     <item>
-      <widget class="QLabel" name="lblSoundBanksInfo">
-       <property name="text">
-        <string>SoundBanksInfo.xml</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLineEdit" name="iptSoundBanksInfoPath">
-       <property name="placeholderText">
-        <string>可选：本地未生成 Bank 时，用 XML 中的打包 wem 路径补全大小</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="btnChooseSoundBanksInfo">
-       <property name="text">
-        <string>选择...</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="btnClearSoundBanksInfo">
-       <property name="text">
-        <string>清除</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
+    <widget class="QWidget" name="xmlSourceWidget">
+     <layout class="QHBoxLayout" name="xmlRow">
+      <item>
+       <widget class="QLabel" name="lblSoundBanksInfo">
+        <property name="text">
+         <string>SoundBanksInfo.xml</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLineEdit" name="iptSoundBanksInfoPath">
+        <property name="placeholderText">
+         <string>选择 SoundBanksInfo.xml</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="btnChooseSoundBanksInfo">
+        <property name="text">
+         <string>选择...</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="btnClearSoundBanksInfo">
+        <property name="text">
+         <string>清除</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
    </item>
    <item>
     <widget class="QTableView" name="tblMediaSize"/>

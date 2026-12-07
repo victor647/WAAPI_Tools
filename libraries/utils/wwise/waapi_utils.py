@@ -217,6 +217,10 @@ def get_full_info_from_obj_id(obj_id) -> WwiseObject:
     return _dict_to_wobj(WAAPIClient().get_full_info_from_obj_id(obj_id))
 
 
+def get_objects_by_ids(obj_ids: list) -> list[WwiseObject]:
+    return _dict_list_to_wobjs(WAAPIClient().get_objects_by_ids(list(obj_ids or [])))
+
+
 def query_waql(waql: str, return_fields: list = None) -> list:
     # 通用只读查询：返回原始 dict（可能包含自定义返回表达式字段），不包装成 WwiseObject
     return WAAPIClient().get_objects_by_waql(waql, return_fields)
@@ -466,7 +470,9 @@ def select_objects_in_wwise(objects: list) -> bool:
     if not common_utils.activate_wwise_window():
         # 非 Windows 或窗口枚举失败时退回 Wwise 自带命令
         client.bring_wwise_to_foreground()
-    return client.select_objects_in_wwise([o.wwise_dict for o in objects])
+    # 兼容两种入参：WwiseObject（门面常规用法）与 WAAPI dict（薄封装/脚本）
+    object_dicts = [obj.wwise_dict if isinstance(obj, WwiseObject) else obj for obj in objects]
+    return client.select_objects_in_wwise(object_dicts)
 
 
 def bring_wwise_to_foreground() -> bool:

@@ -1,5 +1,6 @@
 import argparse
 import ctypes
+import json
 import os
 import sys
 import threading
@@ -33,9 +34,10 @@ SINGLE_INSTANCE_KEY = "netease.waapi_tools.gui"
 
 
 # Wwise 右键菜单「Open in WAAPI Tools」的对象来源：
-#   1) 菜单宏 ${id} 直接传入右键对象 GUID（可多选，空格分隔）：副窗口（Contents Editor 等）里右键
-#      也能拿到对象，不依赖主窗口的选中状态
-#   2) 只带 --from-wwise（${id} 为空时）：窗口打开后再用 WAAPI 读 Wwise 当前选中对象，作为兜底
+#   1) 命令插件是 Lua 脚本：把右键对象写进临时 JSON，再用 --payload-file 传给本程序，
+#      不经过命令行展开，多少对象都不受 Windows 32767 字符限制，副窗口的选中也能拿到
+#   2) 只带 --from-wwise 时：窗口打开后读 Wwise 当前选中对象（只覆盖 active view）
+#   3) 菜单宏 ${id} 仍可直传 GUID，但受命令行长度限制（约 800 个），仅作兼容
 def parse_args(argv: list[str]) -> tuple[list[str], bool, bool]:
     parser = argparse.ArgumentParser(
         prog="WAAPI_Tools",
@@ -53,12 +55,41 @@ def parse_args(argv: list[str]) -> tuple[list[str], bool, bool]:
         help="直接传入的 Wwise 对象 GUID，可多个（可选）",
     )
     parser.add_argument(
+        "--payload-file",
+        metavar="PATH",
+        help="从 JSON 文件读取对象 GUID 列表（Wwise 右键命令用，绕开命令行长度限制）",
+    )
+    parser.add_argument(
         "--new-instance",
         action="store_true",
         help="强制另起一个进程（默认会把对象转发给已运行的工具窗口）",
     )
     args = parser.parse_args(argv)
-    return args.object_ids, args.from_wwise, args.new_instance
+    object_ids = list(args.object_ids)
+    if args.payload_file:
+        object_ids.extend(_read_payload_file(args.payload_file))
+    return object_ids, args.from_wwise, args.new_instance
+
+
+# 读取 Wwise 命令插件写下的对象列表并删除临时文件；格式为 {"object_ids": [...]} 或纯数组
+def _read_payload_file(path: str) -> list[str]:
+    try:
+        with open(path, "r", encoding="utf-8-sig") as handle:
+            data = json.load(handle)
+    except Exception as e:
+        Logger().warning(f"读取对象列表文件失败：{path}（{e}）")
+        return []
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    if isinstance(data, dict):
+        data = data.get("object_ids") or []
+    if not isinstance(data, list):
+        Logger().warning(f"对象列表文件格式不正确：{path}")
+        return []
+    return [str(item) for item in data if item]
 
 
 def run_app_loop(object_ids: list[str] | None = None, from_wwise: bool = False, new_instance: bool = False):

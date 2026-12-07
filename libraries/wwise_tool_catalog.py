@@ -364,7 +364,8 @@ def execute_ui_command(object_ids: list[str], command: str) -> bool:
     return WAAPIClient().execute_ui_command(_objs(object_ids), command)
 
 def select_objects_in_wwise(object_ids: list[str]) -> bool:
-    return waapi_utils.select_objects_in_wwise(_objs(object_ids))
+    # waapi_utils 门面接收 WwiseObject；_objs 返回的是 WAAPI dict，需要再包一层
+    return waapi_utils.select_objects_in_wwise([WwiseObject(obj) for obj in _objs(object_ids)])
 
 def bring_wwise_to_foreground() -> bool:
     return waapi_utils.bring_wwise_to_foreground()

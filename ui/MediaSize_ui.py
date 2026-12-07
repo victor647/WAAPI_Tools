@@ -15,10 +15,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout,
-    QHeaderView, QLabel, QLineEdit, QPushButton,
-    QRadioButton, QSizePolicy, QSpacerItem, QStatusBar,
-    QTableView, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QHeaderView,
+    QLabel, QLineEdit, QPushButton, QRadioButton,
+    QSizePolicy, QSpacerItem, QStatusBar, QTableView,
+    QVBoxLayout, QWidget)
 
 class Ui_MediaSize(object):
     def setupUi(self, MediaSize):
@@ -29,16 +29,26 @@ class Ui_MediaSize(object):
         self.mainLayout.setObjectName(u"mainLayout")
         self.optionRow = QHBoxLayout()
         self.optionRow.setObjectName(u"optionRow")
+        self.lblMode = QLabel(MediaSize)
+        self.lblMode.setObjectName(u"lblMode")
+
+        self.optionRow.addWidget(self.lblMode)
+
+        self.rbnModeWwise = QRadioButton(MediaSize)
+        self.rbnModeWwise.setObjectName(u"rbnModeWwise")
+        self.rbnModeWwise.setChecked(True)
+
+        self.optionRow.addWidget(self.rbnModeWwise)
+
+        self.rbnModeXml = QRadioButton(MediaSize)
+        self.rbnModeXml.setObjectName(u"rbnModeXml")
+
+        self.optionRow.addWidget(self.rbnModeXml)
+
         self.lblPlatform = QLabel(MediaSize)
         self.lblPlatform.setObjectName(u"lblPlatform")
 
         self.optionRow.addWidget(self.lblPlatform)
-
-        self.cbbPlatform = QComboBox(MediaSize)
-        self.cbbPlatform.setObjectName(u"cbbPlatform")
-        self.cbbPlatform.setMinimumSize(QSize(150, 0))
-
-        self.optionRow.addWidget(self.cbbPlatform)
 
         self.lblLanguageFilter = QLabel(MediaSize)
         self.lblLanguageFilter.setObjectName(u"lblLanguageFilter")
@@ -63,30 +73,33 @@ class Ui_MediaSize(object):
 
         self.mainLayout.addLayout(self.optionRow)
 
-        self.xmlRow = QHBoxLayout()
+        self.xmlSourceWidget = QWidget(MediaSize)
+        self.xmlSourceWidget.setObjectName(u"xmlSourceWidget")
+        self.xmlRow = QHBoxLayout(self.xmlSourceWidget)
         self.xmlRow.setObjectName(u"xmlRow")
-        self.lblSoundBanksInfo = QLabel(MediaSize)
+        self.xmlRow.setContentsMargins(0, 0, 0, 0)
+        self.lblSoundBanksInfo = QLabel(self.xmlSourceWidget)
         self.lblSoundBanksInfo.setObjectName(u"lblSoundBanksInfo")
 
         self.xmlRow.addWidget(self.lblSoundBanksInfo)
 
-        self.iptSoundBanksInfoPath = QLineEdit(MediaSize)
+        self.iptSoundBanksInfoPath = QLineEdit(self.xmlSourceWidget)
         self.iptSoundBanksInfoPath.setObjectName(u"iptSoundBanksInfoPath")
 
         self.xmlRow.addWidget(self.iptSoundBanksInfoPath)
 
-        self.btnChooseSoundBanksInfo = QPushButton(MediaSize)
+        self.btnChooseSoundBanksInfo = QPushButton(self.xmlSourceWidget)
         self.btnChooseSoundBanksInfo.setObjectName(u"btnChooseSoundBanksInfo")
 
         self.xmlRow.addWidget(self.btnChooseSoundBanksInfo)
 
-        self.btnClearSoundBanksInfo = QPushButton(MediaSize)
+        self.btnClearSoundBanksInfo = QPushButton(self.xmlSourceWidget)
         self.btnClearSoundBanksInfo.setObjectName(u"btnClearSoundBanksInfo")
 
         self.xmlRow.addWidget(self.btnClearSoundBanksInfo)
 
 
-        self.mainLayout.addLayout(self.xmlRow)
+        self.mainLayout.addWidget(self.xmlSourceWidget)
 
         self.tblMediaSize = QTableView(MediaSize)
         self.tblMediaSize.setObjectName(u"tblMediaSize")
@@ -125,10 +138,16 @@ class Ui_MediaSize(object):
 
     def retranslateUi(self, MediaSize):
         MediaSize.setWindowTitle(QCoreApplication.translate("MediaSize", u"\u5a92\u4f53\u8d44\u6e90\u5927\u5c0f", None))
-        self.lblPlatform.setText(QCoreApplication.translate("MediaSize", u"\u5e73\u53f0", None))
+        self.lblMode.setText(QCoreApplication.translate("MediaSize", u"\u6a21\u5f0f", None))
 #if QT_CONFIG(tooltip)
-        self.cbbPlatform.setToolTip(QCoreApplication.translate("MediaSize", u"\u5207\u6362\u540e\u540c\u6b65\u4fee\u6539 Wwise \u91cc\u7684\u5f53\u524d\u5e73\u53f0\uff1b\u70b9\u51fb\u300c\u5206\u6790\u300d\u540e\u6309\u65b0\u5e73\u53f0\u7edf\u8ba1\uff08wem \u5927\u5c0f\u53ea\u7edf\u8ba1\u5f53\u524d\u5e73\u53f0\uff09\u3002", None))
+        self.rbnModeWwise.setToolTip(QCoreApplication.translate("MediaSize", u"\u53ea\u8bfb\u53d6\u5f53\u524d Wwise \u5de5\u7a0b\u5e73\u53f0\u7684 convertedWemFilePath\uff0c\u4e0d\u4f7f\u7528 SoundBanksInfo.xml\u3002", None))
 #endif // QT_CONFIG(tooltip)
+        self.rbnModeWwise.setText(QCoreApplication.translate("MediaSize", u"Wwise \u5185\u90e8\u8bfb\u53d6", None))
+#if QT_CONFIG(tooltip)
+        self.rbnModeXml.setToolTip(QCoreApplication.translate("MediaSize", u"\u53ea\u6309 SoundBanksInfo.xml \u91cc\u7684\u5e73\u53f0\u548c\u6253\u5305 wem \u8def\u5f84\u7edf\u8ba1\uff0c\u4e0d\u8bfb\u53d6 Wwise \u5f53\u524d\u5e73\u53f0\u7684 convertedWemFilePath\u3002", None))
+#endif // QT_CONFIG(tooltip)
+        self.rbnModeXml.setText(QCoreApplication.translate("MediaSize", u"SoundBanksInfo", None))
+        self.lblPlatform.setText(QCoreApplication.translate("MediaSize", u"\u5f53\u524d\u5e73\u53f0\uff1a-", None))
         self.lblLanguageFilter.setText(QCoreApplication.translate("MediaSize", u"\u8bed\u8a00\u7b5b\u9009", None))
 #if QT_CONFIG(tooltip)
         self.rbnLangAll.setToolTip(QCoreApplication.translate("MediaSize", u"\u7edf\u8ba1\u5168\u90e8\u8bed\u8a00\u3002\u4e0e\u300c\u9ad8\u7ea7\u7b5b\u9009 \u2192 \u8bed\u8a00\u7b5b\u9009\u300d\u5171\u7528\u540c\u4e00\u8bbe\u7f6e\uff1b\u70b9\u51fb\u300c\u5206\u6790\u300d\u540e\u751f\u6548\u3002", None))
@@ -139,7 +158,7 @@ class Ui_MediaSize(object):
 #endif // QT_CONFIG(tooltip)
         self.rbnLangActive.setText(QCoreApplication.translate("MediaSize", u"\u5f53\u524d\u8bed\u8a00", None))
         self.lblSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"SoundBanksInfo.xml", None))
-        self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaSize", u"\u53ef\u9009\uff1a\u672c\u5730\u672a\u751f\u6210 Bank \u65f6\uff0c\u7528 XML \u4e2d\u7684\u6253\u5305 wem \u8def\u5f84\u8865\u5168\u5927\u5c0f", None))
+        self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaSize", u"\u9009\u62e9 SoundBanksInfo.xml", None))
         self.btnChooseSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"\u9009\u62e9...", None))
         self.btnClearSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"\u6e05\u9664", None))
 #if QT_CONFIG(tooltip)

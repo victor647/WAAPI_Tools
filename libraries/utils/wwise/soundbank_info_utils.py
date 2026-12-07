@@ -610,6 +610,7 @@ class SoundBankInfoSizeIndex:
         self.project_root = Path(project_root) if project_root else None
         self.platform = platform
         self.platform_name = ""
+        self.base_platform_name = ""
         self.xml_project_root: Path | None = None
         self.soundbanks_root = self.xml_dir
         self.source_files_root: Path | None = None
@@ -633,6 +634,7 @@ class SoundBankInfoSizeIndex:
                         self.platform_name = (
                             element.get("Platform") or element.get("BasePlatform") or ""
                         )
+                        self.base_platform_name = element.get("BasePlatform") or ""
                     elif local_name == "Media":
                         media_depth += 1
                     continue

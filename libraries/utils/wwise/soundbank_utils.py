@@ -119,14 +119,15 @@ class MediaSizeNodeStatistics:
     # 累加单个节点的媒体（容器类节点忽略，其子节点会各自贡献）
     # only_language 传具体语言名时只统计该语言的源，与主窗口的语言筛选口径一致
     def accumulate(self, obj, source_properties_by_id: dict = None,
-                   only_language: str = None, xml_index=None) -> None:
+                   only_language: str = None, xml_index=None,
+                   use_wwise_wems: bool = True) -> None:
         if not obj or obj.type not in (WwiseObjectType.AudioSource, WwiseObjectType.SoundBank, WwiseObjectType.Event):
             return
         wav, memory, stream, used_files = _accumulate_media_size(
             obj, self._totals[0], self._totals[1], self._totals[2], self.used_files,
             self.seen_sources, self.seen_walked, None, self.seen_wems,
             self.stream_file_paths, self.memory_file_paths, source_properties_by_id, only_language,
-            xml_index=xml_index)
+            xml_index=xml_index, use_wwise_wems=use_wwise_wems)
         self._totals = [wav, memory, stream]
         self.used_files = used_files
 
@@ -161,7 +162,7 @@ def _accumulate_media_size(obj, total_wav_size: float, total_memory_wem_size: fl
                            sources_to_convert: list = None, seen_wems: set = None,
                            stream_file_paths: list = None, memory_file_paths: list = None,
                            source_properties_by_id: dict = None, only_language: str = None,
-                           xml_index=None) -> tuple:
+                           xml_index=None, use_wwise_wems: bool = True) -> tuple:
     if not obj or not obj.id:
         return total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files
     if seen_wems is None:
@@ -186,7 +187,10 @@ def _accumulate_media_size(obj, total_wav_size: float, total_memory_wem_size: fl
         if not wav_path or not os.path.exists(wav_path):
             # 原始文件缺失时整条源跳过（无法确定其 wem 的归属）
             return total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files
-        wem_path = source_properties.get('convertedWemFilePath')
+        wem_path = (
+            source_properties.get('convertedWemFilePath')
+            if use_wwise_wems else None
+        )
         needs_stream_info = (
             stream_file_paths is not None
             or memory_file_paths is not None
@@ -263,7 +267,7 @@ def _accumulate_media_size(obj, total_wav_size: float, total_memory_wem_size: fl
                 _accumulate_media_size(inclusion_obj, total_wav_size, total_memory_wem_size, total_stream_wem_size,
                                        used_files, seen_sources, seen_walked, sources_to_convert, seen_wems,
                                        stream_file_paths, memory_file_paths, source_properties_by_id, only_language,
-                                       xml_index))
+                                       xml_index, use_wwise_wems))
         return total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files
     if obj.type == WwiseObjectType.Event:
         for target in event_utils.get_event_targets(obj):
@@ -271,14 +275,14 @@ def _accumulate_media_size(obj, total_wav_size: float, total_memory_wem_size: fl
                 _accumulate_media_size(target, total_wav_size, total_memory_wem_size, total_stream_wem_size,
                                        used_files, seen_sources, seen_walked, sources_to_convert, seen_wems,
                                        stream_file_paths, memory_file_paths, source_properties_by_id, only_language,
-                                       xml_index))
+                                       xml_index, use_wwise_wems))
         return total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files
     for child in waapi_utils.get_child_objects(obj):
         total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files = (
             _accumulate_media_size(child, total_wav_size, total_memory_wem_size, total_stream_wem_size,
                                    used_files, seen_sources, seen_walked, sources_to_convert, seen_wems,
                                    stream_file_paths, memory_file_paths, source_properties_by_id, only_language,
-                                   xml_index))
+                                   xml_index, use_wwise_wems))
     return total_wav_size, total_memory_wem_size, total_stream_wem_size, used_files
 
 

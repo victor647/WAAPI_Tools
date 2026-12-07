@@ -9,6 +9,8 @@ from data import user_config
 from libraries.utils.wwise import project_utils, wwise_compat
 
 RETURN_FIELDS = {'return': ['id', 'name', 'type', 'path']}
+# 批量按 GUID 读取对象时的分块大小：一次查询带太多 ID 会让 WAAPI 消息过大
+OBJECT_ID_CHUNK_SIZE = 500
 
 
 # waapi-client 0.8.1 的 _WampCallbackHandler 只把 kwargs 交给订阅回调，
@@ -642,6 +644,22 @@ class WAAPIClient(metaclass=Singleton):
         except Exception as e:
             Logger().error(str(e))
             return {}
+
+    # 批量按 GUID 读取对象：一次查询取回多个对象，避免大列表时逐个对象各发一次调用
+    def get_objects_by_ids(self, obj_ids: list) -> list[dict]:
+        if not self.client:
+            return []
+        ids = [str(obj_id) for obj_id in (obj_ids or []) if obj_id]
+        if not ids:
+            return []
+        objects: list[dict] = []
+        for start in range(0, len(ids), OBJECT_ID_CHUNK_SIZE):
+            chunk = ids[start:start + OBJECT_ID_CHUNK_SIZE]
+            try:
+                objects.extend(self._paged_object_query({'from': {'id': chunk}}))
+            except Exception as e:
+                Logger().error(str(e))
+        return objects
 
     # 从路径获取对象
     def find_object_by_path(self, path: str) -> dict:

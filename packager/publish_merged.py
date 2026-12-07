@@ -5,11 +5,11 @@
   - ``packager/dist/WAAPI_Tools/``（``WAAPI_Tools.exe`` + ``_internal``）
   - ``packager/dist/WaapiMCP/``（``WaapiMCP.exe`` + ``_internal``）
 
-合并到 ``<dest>/``（默认 ``S:/sound_tools/waapi_tools``）：两个 exe 同级，
+合并到 ``<dest>/``（默认 ``G:/H74_Wwise/S2_Dev/dm130/Add-ons/waapi-tools``）：两个 exe 同级，
 ``_internal`` 为两边文件并集（MCP 侧覆盖同名文件）。
 
-``S:/sound_tools/waapi_tools`` 即 Wwise Add-ons 相对引用的目录：
-``Add-ons/Commands`` 上三级到 ``S:/``，再进 ``sound_tools/waapi_tools``。
+该目录与 Wwise 工程的 ``Add-ons/Commands`` 同级：右键菜单脚本通过
+``${CurrentCommandDirectory}/../waapi-tools/WAAPI_Tools.exe`` 启动本工具。
 
 另将仓库内 ``.agents/skills/wwise-waapi/``（SKILL.md 与 reference.md）复制到发布目录
 ``waapi-mcp-workflows/``（与 exe 同级）；需要 skill 时将其重命名为 ``wwise-waapi`` 后放入
@@ -34,8 +34,8 @@ from pathlib import Path
 
 _PACKAGER_DIR = Path(__file__).resolve().parent
 ROOT = _PACKAGER_DIR.parent
-# 默认发布目录：Wwise Add-ons 通过 ../../../sound_tools/waapi_tools 相对引用此处的 exe
-DEFAULT_DEST = Path("S:/H74/Sound/sound_tools/waapi_tools")
+# 默认发布目录：与 Wwise 工程的 Add-ons/Commands 同级，菜单通过 ../waapi-tools 相对引用
+DEFAULT_DEST = Path("G:/H74_Wwise/S2_Dev/dm130/Add-ons/waapi-tools")
 
 _DIST = _PACKAGER_DIR / "dist"
 GUI_APP = _DIST / "WAAPI_Tools"
