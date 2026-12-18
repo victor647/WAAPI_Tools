@@ -105,7 +105,10 @@ def load_mcp_stack_bundles() -> dict:
     """mcp + rich + load_mcp_extra_bundles。"""
     b = load_mcp_extra_bundles()
     try:
-        b["mcp_datas"], b["mcp_binaries"], b["mcp_hidden"] = collect_all("mcp")
+        # 跳过 mcp.cli（依赖 typer），只收集 MCP 服务端需要的模块
+        b["mcp_datas"], b["mcp_binaries"], b["mcp_hidden"] = collect_all(
+            "mcp", filter_submodules=lambda name: not name.startswith("mcp.cli")
+        )
     except Exception:
         b["mcp_datas"], b["mcp_binaries"], b["mcp_hidden"] = [], [], []
     try:

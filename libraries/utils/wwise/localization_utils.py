@@ -3,7 +3,7 @@ import os
 from data import project_conventions, user_config
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import audio_source_utils, event_utils, project_utils, waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 # 非本地化语言名：语言筛选时这类对象始终保留
 SFX_LANGUAGE_NAME = 'SFX'

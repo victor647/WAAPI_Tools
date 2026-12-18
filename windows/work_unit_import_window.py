@@ -11,7 +11,7 @@ from libraries.utils.wwise import (
 )
 from PySide6.QtWidgets import QDialog
 
-from libraries.wwise_object import WwiseObjectType, WwiseObject
+from objects.wwise_object import WwiseObjectType, WwiseObject
 from ui.WorkUnitImporter_ui import Ui_WorkUnitImporter
 
 

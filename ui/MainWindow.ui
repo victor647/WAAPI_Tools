@@ -723,6 +723,7 @@ Boss        包含 Boss
      <string>文件</string>
     </property>
     <addaction name="actReconnectWwise"/>
+    <addaction name="actConnectProfiler"/>
     <addaction name="separator"/>
     <addaction name="actExportObjectList"/>
     <addaction name="actImportObjectList"/>
@@ -810,7 +811,14 @@ Boss        包含 Boss
    <addaction name="mnuSoundBank"/>
    <addaction name="mnuGameSync"/>
    <addaction name="mnuStatistics"/>
+   <addaction name="mnuDebug"/>
    <addaction name="mnuOther"/>
+   <widget class="QMenu" name="mnuDebug">
+    <property name="title">
+     <string>Debug</string>
+    </property>
+    <addaction name="actProfilerAnalysis"/>
+   </widget>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <action name="actionEnable">
@@ -1412,6 +1420,16 @@ Boss        包含 Boss
   <action name="actReconnectWwise">
    <property name="text">
     <string>Wwise重连</string>
+   </property>
+  </action>
+  <action name="actConnectProfiler">
+   <property name="text">
+    <string>连接 Profiler...</string>
+   </property>
+  </action>
+  <action name="actProfilerAnalysis">
+   <property name="text">
+    <string>Profiler分析</string>
    </property>
   </action>
   <action name="actOpenInMultiEditor">

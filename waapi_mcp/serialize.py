@@ -1,7 +1,7 @@
 # MCP 工具：类型归一；WwiseObject 对外输出用 wwise_dict（与 WAAPI 一致）
 from __future__ import annotations
 
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 def wwise_object_as_dict(obj: WwiseObject | None) -> dict:

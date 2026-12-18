@@ -2,7 +2,7 @@
 # 2026 起 ActorMixer 对象类型改名为 PropertyContainer。
 # 这里集中提供版本判断与名称映射，业务代码不要各自硬编码旧根目录。
 
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 
 LAYOUT_CHANGE_YEAR = 2025
 PROPERTY_CONTAINER_YEAR = 2026

@@ -1,7 +1,7 @@
 import os
 from typing import TYPE_CHECKING
 
-from data import project_conventions
+from data import user_config
 from libraries.utils.log_utils import Logger
 
 if TYPE_CHECKING:
@@ -9,9 +9,9 @@ if TYPE_CHECKING:
     from libraries.utils.vcs.svn_utils import SVNClient, SVNPath
 
 
-# 是否使用 SVN（版本控制类型来自工程规范文件的 VersionControl 节点）
+# 是否使用 SVN（版本控制类型来自用户配置文件的 version_control 节点）
 def is_svn() -> bool:
-    return project_conventions.get_version_control_mode() == "svn"
+    return user_config.get_version_control_mode() == "svn"
 
 
 def get_vcs_client() -> "P4Client | SVNClient":
@@ -107,7 +107,7 @@ def _probe_available() -> bool:
         client = get_vcs_client()
     except Exception as e:
         # p4python 未安装等情况：只提示一次，之后按不可用处理
-        Logger().warning(f"版本控制客户端不可用（{project_conventions.get_version_control_mode()}）：{e}")
+        Logger().warning(f"版本控制客户端不可用（{user_config.get_version_control_mode()}）：{e}")
         return False
     available = bool(client.is_available())
     Logger().debug(f"版本控制可用性：{type(client).__name__} -> {available}")

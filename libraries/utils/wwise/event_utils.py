@@ -3,7 +3,7 @@ from data import project_conventions
 from libraries.utils import io_utils, path_utils
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, audio_source_utils, waapi_utils, wwise_compat
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # 为每个选中的对象创建一个播放事件

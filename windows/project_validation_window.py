@@ -15,7 +15,7 @@ from libraries.utils.qt_utils import resize_table_and_window
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, audio_source_utils, soundbank_utils, localization_utils, event_utils, \
     container_utils, waapi_utils, mixing_utils, wwise_compat
-from libraries.wwise_object import WwiseObjectType, WwiseObject
+from objects.wwise_object import WwiseObjectType, WwiseObject
 from ui.ProjectValidation_ui import Ui_ProjectValidation
 from libraries.multi_thread import batch_processor
 

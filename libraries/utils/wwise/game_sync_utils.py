@@ -1,5 +1,5 @@
 from libraries.utils.wwise import waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # 清除对象上绑定的RTPC

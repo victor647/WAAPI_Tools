@@ -17,7 +17,7 @@ from libraries.utils.wwise import (
     waapi_utils,
     wwise_compat,
 )
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from libraries.table_view.table_context_menu import install_row_object_context
 from table.wwise_table_row_data import WwiseTableRowData
 from ui.AutoCompressionSettings_ui import Ui_AutoCompressionSettings

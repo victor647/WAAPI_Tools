@@ -1,6 +1,6 @@
 from libraries.utils.wwise import waapi_utils
 from libraries.utils.log_utils import Logger
-from libraries.wwise_object import WwiseObject
+from objects.wwise_object import WwiseObject
 
 
 # 通过Transport播放

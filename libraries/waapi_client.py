@@ -85,6 +85,12 @@ def _describe_call_result(result) -> str:
 
 class WAAPIClient(metaclass=Singleton):
 
+    # 按名称查 Bus 时，命中后默认返回的完整字段（与 getBusses 的 return 可选字段一致）
+    BUS_DEFAULT_FIELDS = [
+        'pipelineID', 'mixBusID', 'objectGUID', 'objectName', 'gameObjectID', 'gameObjectName',
+        'deviceID', 'volume', 'downstreamGain', 'voiceCount', 'effectCount', 'depth',
+    ]
+
     # 已经创建过的实例；未连接成功（构造抛异常）时返回 None，
     # 供关闭连接、查询连接状态等场景使用，避免再次触发构造与连接异常
     @classmethod
@@ -1682,3 +1688,224 @@ class WAAPIClient(metaclass=Singleton):
             Logger().error(str(e))
             return False
     # endregion UICommand
+
+    # region Remote
+    # 获取局域网/本机可用的 Wwise Sound Engine 实例列表
+    def get_available_consoles(self) -> list[dict]:
+        if not self.client:
+            return []
+        try:
+            result = self.client.call('ak.wwise.core.remote.getAvailableConsoles', {})
+            return result.get('consoles', []) if isinstance(result, dict) else []
+        except Exception as e:
+            Logger().error(str(e))
+            return []
+
+    # 获取当前远程 Profiler 连接状态
+    def get_remote_connection_status(self) -> dict:
+        if not self.client:
+            return {}
+        try:
+            result = self.client.call('ak.wwise.core.remote.getConnectionStatus', {})
+            return result if isinstance(result, dict) else {}
+        except Exception as e:
+            Logger().error(str(e))
+            return {}
+
+    # 主动连接远程 Wwise Profiler（游戏/引擎实例）
+    def connect_remote(self, host: str, command_port: int = None,
+                       notification_port: int = None, app_name: str = None) -> bool:
+        if not self.client or not host:
+            return False
+        try:
+            args: dict = {'host': host}
+            if command_port is not None:
+                args['commandPort'] = command_port
+            if notification_port is not None:
+                args['notificationPort'] = notification_port
+            if app_name:
+                args['appName'] = app_name
+            self.client.call('ak.wwise.core.remote.connect', args)
+            Logger().info(f"WAAPI - 已连接远程 Profiler: {host}")
+            return True
+        except Exception as e:
+            Logger().error(str(e))
+            return False
+
+    # 断开当前远程 Profiler 连接
+    def disconnect_remote(self) -> bool:
+        if not self.client:
+            return False
+        try:
+            self.client.call('ak.wwise.core.remote.disconnect', {})
+            Logger().info("WAAPI - 已断开远程 Profiler 连接")
+            return True
+        except Exception as e:
+            Logger().error(str(e))
+            return False
+    # endregion Remote
+
+    # region Profiler
+    # 开始 Profiler 抓包
+    def start_profiler_capture(self) -> bool:
+        if not self.client:
+            return False
+        try:
+            self.client.call('ak.wwise.core.profiler.startCapture', {})
+            Logger().info("WAAPI - 已开始 Profiler 抓包")
+            return True
+        except Exception as e:
+            Logger().error(str(e))
+            return False
+
+    # 停止 Profiler 抓包
+    def stop_profiler_capture(self) -> bool:
+        if not self.client:
+            return False
+        try:
+            self.client.call('ak.wwise.core.profiler.stopCapture', {})
+            Logger().info("WAAPI - 已停止 Profiler 抓包")
+            return True
+        except Exception as e:
+            Logger().error(str(e))
+            return False
+
+    # 获取当前 Profiler 光标时间（毫秒），cursor 支持 "capture" 或 "user"
+    def get_profiler_cursor_time(self, cursor: str = "capture") -> int:
+        if not self.client:
+            return -1
+        try:
+            result = self.client.call('ak.wwise.core.profiler.getCursorTime', {'cursor': cursor})
+            return int(result.get('return', -1)) if isinstance(result, dict) else -1
+        except Exception as e:
+            Logger().error(str(e))
+            return -1
+
+    # 获取指定时间点（"capture"/"user" 或毫秒数）的活跃/虚拟 Voice 列表
+    # WAAPI 不支持过滤，name / pipeline_id / game_object_id / object_guid 在本地筛选（不传则不过滤）
+    def get_profiler_voices(self, time: str | int = "capture", fields: list[str] = None,
+                            name: str = None, pipeline_id: int = None,
+                            game_object_id: int = None, object_guid: str = None) -> list[dict]:
+        if not self.client:
+            return []
+        try:
+            # 按名称过滤时必须拿到 objectName；用户指定 fields 时也补上 objectName，否则无法本地筛选
+            request_fields = fields
+            if name is not None and str(name).strip():
+                request_fields = list(dict.fromkeys(['objectName'] + (fields or [])))
+            args: dict = {'time': time}
+            if request_fields:
+                args['options'] = {'return': request_fields}
+            result = self.client.call('ak.wwise.core.profiler.getVoices', args)
+            rows = result.get('return', []) if isinstance(result, dict) else []
+            return self._filter_profiler_voices(rows, name, pipeline_id, game_object_id, object_guid)
+        except Exception as e:
+            Logger().error(str(e))
+            return []
+
+    # 本地过滤 Voice 行：按 objectName 子串、pipelineID、gameObjectID、objectGUID 精确匹配（None 项不过滤）
+    def _filter_profiler_voices(self, rows: list[dict], name: str = None, pipeline_id: int = None,
+                                game_object_id: int = None, object_guid: str = None) -> list[dict]:
+        if name is not None and str(name).strip():
+            keyword = str(name).strip().lower()
+            rows = [row for row in rows if keyword in str(row.get('objectName', '')).lower()]
+        if pipeline_id is not None:
+            rows = [row for row in rows if row.get('pipelineID') == pipeline_id]
+        if game_object_id is not None:
+            rows = [row for row in rows if row.get('gameObjectID') == game_object_id]
+        if object_guid is not None and str(object_guid).strip():
+            guid = str(object_guid).strip().upper()
+            rows = [row for row in rows if str(row.get('objectGUID', '')).upper() == guid]
+        return rows
+
+    # 获取指定 Voice 的增益/滤波/衰减贡献链路
+    # voice_pipeline_id 可传 int 或 int 列表（列表时逐条查询后合并 objects）
+    def get_profiler_voice_contributions(self, voice_pipeline_id, time: str | int = "capture") -> dict:
+        if not self.client:
+            return {}
+        ids = voice_pipeline_id if isinstance(voice_pipeline_id, (list, tuple)) else [voice_pipeline_id]
+        merged: dict = {'objects': []}
+        for pid in ids:
+            try:
+                args = {'voicePipelineID': pid, 'time': time}
+                result = self.client.call('ak.wwise.core.profiler.getVoiceContributions', args)
+                payload = result.get('return') if isinstance(result, dict) else None
+                if not isinstance(payload, dict):
+                    continue
+                if len(ids) == 1:
+                    return payload
+                merged.setdefault('objects', []).extend(payload.get('objects', []))
+                for key in ('volume', 'LPF', 'HPF'):
+                    if key in payload and key not in merged:
+                        merged[key] = payload[key]
+            except Exception as e:
+                Logger().error(str(e))
+        return merged
+
+    # 获取指定时间点的 Bus 状态列表
+    # name 不传则返回全部 Bus；传了则先按名称过滤，再只取 name 所需字段（避免全量字段传输）
+    def get_profiler_busses(self, time: str | int = "capture", fields: list[str] = None,
+                            name: str = None) -> list[dict]:
+        if not self.client:
+            return []
+        try:
+            if name is None:
+                args: dict = {'time': time}
+                if fields:
+                    args['options'] = {'return': fields}
+                result = self.client.call('ak.wwise.core.profiler.getBusses', args)
+                return result.get('return', []) if isinstance(result, dict) else []
+            # 按名称查找：只需要名称，避免拉全量字段；匹配到 pipelineID 后再取完整字段
+            filter_fields = list(dict.fromkeys(['pipelineID', 'objectName'] + (fields or [])))
+            result = self.client.call('ak.wwise.core.profiler.getBusses',
+                                      {'time': time, 'options': {'return': filter_fields}})
+            rows = result.get('return', []) if isinstance(result, dict) else []
+            matched = [row for row in rows
+                       if str(row.get('objectName', '')).lower() == str(name).strip().lower()]
+            if not matched:
+                return []
+            pipeline_ids = {row.get('pipelineID') for row in matched}
+            # 第二次取数时必须带上 pipelineID，否则无法按 ID 过滤回匹配项
+            detail_fields = list(fields) if fields else list(self.BUS_DEFAULT_FIELDS)
+            if 'pipelineID' not in detail_fields:
+                detail_fields = ['pipelineID'] + detail_fields
+            result = self.client.call('ak.wwise.core.profiler.getBusses',
+                                      {'time': time, 'options': {'return': detail_fields}})
+            rows = result.get('return', []) if isinstance(result, dict) else []
+            return [row for row in rows if row.get('pipelineID') in pipeline_ids]
+        except Exception as e:
+            Logger().error(str(e))
+            return []
+
+    # 获取指定时间点的 Game Object 列表；WAAPI 不支持按名称过滤，这里在本地按 name 筛选（不传则返回全部）
+    def get_profiler_game_objects(self, time: str | int = "capture", name: str = None) -> list[dict]:
+        if not self.client:
+            return []
+        try:
+            result = self.client.call('ak.wwise.core.profiler.getGameObjects', {'time': time})
+            rows = result.get('return', []) if isinstance(result, dict) else []
+            if name is not None and str(name).strip():
+                keyword = str(name).strip().lower()
+                rows = [row for row in rows if keyword in str(row.get('name', '')).lower()]
+            return rows
+        except Exception as e:
+            Logger().error(str(e))
+            return []
+
+    # 获取指定时间点的 RTPC 实时值列表；WAAPI 本身不支持过滤，按 name / gameObjectID 在本地筛选（不传则不过滤）
+    def get_profiler_rtpcs(self, time: str | int = "capture", name: str = None,
+                           game_object_id: int = None) -> list[dict]:
+        if not self.client:
+            return []
+        try:
+            result = self.client.call('ak.wwise.core.profiler.getRTPCs', {'time': time})
+            rows = result.get('return', []) if isinstance(result, dict) else []
+            if name is not None and str(name).strip():
+                rows = [row for row in rows if str(row.get('name', '')).lower() == str(name).strip().lower()]
+            if game_object_id is not None:
+                rows = [row for row in rows if row.get('gameObjectId') == game_object_id]
+            return rows
+        except Exception as e:
+            Logger().error(str(e))
+            return []
+    # endregion Profiler

@@ -10,6 +10,15 @@ CONFIG_FILE_NAME = "user_config.json"
 OPTIMIZE_RANDOM_COUNT_WINDOW_KEY = "optimize_random_count"
 DEFAULT_OPTIMIZE_RANDOM_ALLOWED_COUNT = 3
 
+# 支持的版本控制类型及默认值
+VCS_MODES = ("p4", "svn")
+DEFAULT_VCS_MODE = "p4"
+DEFAULT_P4_SERVER = ""
+DEFAULT_P4_CHARSET = "utf8"
+DEFAULT_P4_CHANGELIST_DESCRIPTION = "【WAAPI_Tools】自动创建的修改"
+DEFAULT_SVN_EXECUTABLE = "svn"
+DEFAULT_SVN_COMMIT_MESSAGE = "【WAAPI_Tools】自动创建的修改"
+
 # 用户可编辑的默认配置；user_config.json 中的同名键会覆盖这里的值
 DEFAULT_CONFIG = {
     "tools": {
@@ -61,6 +70,20 @@ DEFAULT_CONFIG = {
         # 参考语言：True 时直接读 Wwise 工程的参考语言，False 时用下面手填的语言名
         "use_default_reference_language": True,
         "reference_language": "",
+    },
+    "version_control": {
+        "mode": DEFAULT_VCS_MODE,
+        "p4": {
+            "server": DEFAULT_P4_SERVER,
+            "charset": DEFAULT_P4_CHARSET,
+            "changelist_description": DEFAULT_P4_CHANGELIST_DESCRIPTION,
+        },
+        "svn": {
+            "executable": DEFAULT_SVN_EXECUTABLE,
+            "username": "",
+            "password": "",
+            "commit_message": DEFAULT_SVN_COMMIT_MESSAGE,
+        },
     },
     "advanced_filter": {
         # 高级筛选窗口各选项的持久化状态
@@ -661,3 +684,68 @@ def save_advanced_filter_settings(settings: dict) -> None:
             json.dump(config, f, ensure_ascii=False, indent=2)
     except OSError as e:
         Logger().error(f"写入高级筛选配置失败：{path} ({e})")
+
+
+# —— 版本控制设置（集成视图「作者」列、文件移动时用；保存在 user_config.json 的 version_control 节点）——
+def get_version_control_section() -> dict:
+    section = load_config().get("version_control")
+    return section if isinstance(section, dict) else {}
+
+
+def _vcs_sub_section(name: str) -> dict:
+    section = get_version_control_section().get(name)
+    return section if isinstance(section, dict) else {}
+
+
+# 当前的版本控制类型；仅接受 p4/svn，非法值回退默认 p4
+def get_version_control_mode() -> str:
+    mode = get_version_control_section().get("mode", DEFAULT_VCS_MODE)
+    if mode not in VCS_MODES:
+        Logger().warning(
+            f"version_control.mode 仅支持 {'/'.join(VCS_MODES)}，当前值 '{mode}'，已回退为 '{DEFAULT_VCS_MODE}'."
+        )
+        return DEFAULT_VCS_MODE
+    return mode
+
+
+def get_p4_server() -> str:
+    return _vcs_sub_section("p4").get("server", DEFAULT_P4_SERVER)
+
+
+def get_p4_charset() -> str:
+    return _vcs_sub_section("p4").get("charset", DEFAULT_P4_CHARSET)
+
+
+def get_p4_changelist_description() -> str:
+    return _vcs_sub_section("p4").get("changelist_description", DEFAULT_P4_CHANGELIST_DESCRIPTION)
+
+
+def get_svn_executable() -> str:
+    return _vcs_sub_section("svn").get("executable", DEFAULT_SVN_EXECUTABLE)
+
+
+def get_svn_username() -> str:
+    return _vcs_sub_section("svn").get("username", "")
+
+
+def get_svn_password() -> str:
+    return _vcs_sub_section("svn").get("password", "")
+
+
+def get_svn_commit_message() -> str:
+    return _vcs_sub_section("svn").get("commit_message", DEFAULT_SVN_COMMIT_MESSAGE)
+
+
+# 保存版本控制设置到 user_config.json 并更新缓存
+def save_version_control_config(vcs_config: dict) -> bool:
+    config = load_config()
+    config["version_control"] = vcs_config
+    path = get_config_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(config, f, ensure_ascii=False, indent=2)
+        return True
+    except OSError as e:
+        Logger().error(f"写入版本控制配置失败：{path} ({e})")
+        return False

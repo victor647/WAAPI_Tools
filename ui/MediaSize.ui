@@ -47,11 +47,17 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="lblPlatform">
-       <property name="text">
-        <string>当前平台：-</string>
+      <spacer name="modeLanguageSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
        </property>
-      </widget>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
      <item>
       <widget class="QLabel" name="lblLanguageFilter">
@@ -95,6 +101,16 @@
         </size>
        </property>
       </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="lblPlatform">
+       <property name="text">
+        <string>当前平台：-</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+       </property>
+      </widget>
      </item>
     </layout>
    </item>

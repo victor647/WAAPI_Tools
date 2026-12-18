@@ -2,7 +2,7 @@ import os
 from libraries.utils import io_utils
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, audio_source_utils, event_utils, localization_utils, project_utils, waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # Bank 名称上的 Event / Media 拆分后缀

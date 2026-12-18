@@ -19,7 +19,7 @@ from libraries.table_view.table_path_item import create_path_item, full_path_fro
 from libraries.table_view.table_severity_delegate import SeverityTableDelegate
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, compression_utils, project_utils, waapi_utils
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from table.wwise_table_context_menu import add_common_object_actions, connect_double_click_select
 from ui.OptimizeRandomCount_ui import Ui_OptimizeRandomCount
 

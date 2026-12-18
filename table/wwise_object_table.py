@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt, Signal
 from libraries.table_view.table_facade import TableFacade
 from libraries.table_view.table_item_model import TableItemModel
 from libraries.table_view.table_cell_data import TableCellData
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from libraries.utils.wwise import common_utils, soundbank_utils, waapi_utils, workunit_utils
 from table.wwise_table_headers import *
 from table.wwise_table_row_data import WwiseTableRowData

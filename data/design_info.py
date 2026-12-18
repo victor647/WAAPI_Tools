@@ -1,5 +1,5 @@
 from libraries.utils.wwise import mixing_utils, waapi_utils
-from libraries.wwise_object import WwiseObject
+from objects.wwise_object import WwiseObject
 
 FORCE_TO_MONO_THRESHOLD = 0.1
 

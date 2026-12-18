@@ -5,7 +5,7 @@ from data import project_conventions
 from libraries.utils.wwise import soundbank_utils, waapi_utils
 from PySide6.QtWidgets import QDialog, QMessageBox, QTableWidgetItem
 
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from ui.BankAssignmentMatrix_ui import Ui_BankAssignmentMatrix
 
 

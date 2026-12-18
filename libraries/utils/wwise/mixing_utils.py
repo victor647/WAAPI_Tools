@@ -1,6 +1,6 @@
 from data import project_conventions
 from libraries.utils.wwise import waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 # 参与响度累加的属性名（Wwise 官方拼写）：
 #   OutputBusVolume 是发送到下级总线的音量；BusVolume 只有 Bus / AuxBus 才有，属于总线链路

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QMenu, QTableWidget, QTableWidgetItem
 
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import transport_utils, waapi_utils
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from libraries.table_view.table_path_item import full_path_from_item
 
 

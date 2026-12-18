@@ -80,6 +80,24 @@ def _path_key(path: str) -> str:
     return path.replace("\\", "/").strip().casefold()
 
 
+def _source_relative_keys(path_key: str) -> list[str]:
+    text = path_key.strip().lstrip("/")
+    parts = text.split("/")
+    lower_parts = [part.casefold() for part in parts]
+    if "originals" in lower_parts:
+        originals_index = lower_parts.index("originals")
+        text = "/".join(parts[originals_index + 1:])
+        parts = text.split("/")
+        lower_parts = [part.casefold() for part in parts]
+
+    keys = [text] if text else []
+    if lower_parts and lower_parts[0] == "sfx":
+        keys.append("/".join(parts[1:]))
+    elif lower_parts and lower_parts[0] == "voices" and len(parts) >= 3:
+        keys.append("/".join(parts[2:]))
+    return [key for key in keys if key]
+
+
 def _append_unique(values: list[str], value: str) -> None:
     if value and value not in values:
         values.append(value)
@@ -701,12 +719,20 @@ class SoundBankInfoSizeIndex:
             key = _path_key(original_path)
             keys.append(key)
             keys.append(key.lstrip("/"))
-            # wav 绝对路径里通常包含 Originals\SFX，补一个相对路径候选
-            for marker in ("/originals/sfx/", "/originals/", "originals/sfx/", "originals/"):
-                marker_index = key.find(marker)
-                if marker_index >= 0:
-                    keys.append(key[marker_index + len(marker):])
+            # Originals 下的 wav 去掉 Originals、SFX 或 Voices/<语言> 前缀后
+            # 才能与 SoundBanksInfo.xml 的 ShortName 对齐
+            keys.extend(_source_relative_keys(key))
 
+        found = self._lookup_keys(keys, language)
+        if not found and language:
+            # Wwise 语言名（如 Chinese）与 SoundBanksInfo 里的短代码（如 CHS）
+            # 可能不一致；精确语言没命中时退回不按语言过滤
+            found = self._lookup_keys(keys, "")
+        return found
+
+    def _lookup_keys(
+        self, keys: list[str], language: str
+    ) -> list[tuple[int, bool, str]]:
         found: list[tuple[int, bool, str]] = []
         seen: set[str] = set()
         for key in dict.fromkeys(keys):

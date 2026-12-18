@@ -22,7 +22,7 @@ from libraries.table_view.table_item_model import INCLUSION_COL
 from libraries.utils import single_instance
 from libraries.utils.log_utils import Logger, set_log_theme
 from libraries.waapi_client import WAAPIClient
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from libraries.utils.wwise import compression_utils
 from table.wwise_object_table_gui import WwiseTableImpl
 from table.wwise_object_table import WwiseTableDisplayMode
@@ -720,6 +720,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         Logger().set_status_bar_stream(lambda text: self.statusbar.showMessage(text))
         # 所有按键
         self.actReconnectWwise.triggered.connect(self.check_wwise_connection)
+        self.actConnectProfiler.triggered.connect(self.open_remote_connect_dialog)
+        self.actProfilerAnalysis.triggered.connect(self.open_profiler_analysis_window)
         self.btnGetSelectedObjects.clicked.connect(self.get_selected_objects)
         self.btnSelectInWwise.clicked.connect(self.select_table_objects_in_wwise)
         self.btnClearTable.clicked.connect(self.clear_object_list)
@@ -971,6 +973,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         widget.setStyleSheet(self.style_sheet)
 
     # 检查WAAPI连接状态
+    def open_remote_connect_dialog(self):
+        from windows.remote_connect_window import RemoteConnectWindow
+        dialog = RemoteConnectWindow(self)
+        dialog.exec()
+
+    def open_profiler_analysis_window(self):
+        from windows.profiler_analysis_window import ProfilerAnalysisWindow
+        self.open_tool_window("Profiler分析", lambda: ProfilerAnalysisWindow(self))
+
     def check_wwise_connection(self):
         # 连接（可能是重新连接、切了工程）前清掉工程级缓存，保证读到当前工程
         project_utils.clear_project_cache()

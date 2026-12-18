@@ -29,6 +29,20 @@
     "use_default_reference_language": true,
     "reference_language": ""
   },
+  "version_control": {
+    "mode": "p4",
+    "p4": {
+      "server": "",
+      "charset": "utf8",
+      "changelist_description": "【WAAPI_Tools】自动创建的修改"
+    },
+    "svn": {
+      "executable": "svn",
+      "username": "",
+      "password": "",
+      "commit_message": "【WAAPI_Tools】自动创建的修改"
+    }
+  },
   "advanced_filter": {
     "case_sensitive": false,
     "only_included": false,

@@ -14,7 +14,7 @@ from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import (
     audio_source_utils, event_utils, transport_utils, waapi_utils, wem_utils,
 )
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from ui.MediaDuplicateDetail_ui import Ui_MediaDuplicateDetail
 from windows.audio_preview_window import AudioPreviewWindow
 

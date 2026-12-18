@@ -2,7 +2,7 @@ import re
 
 from data import project_conventions
 from libraries.utils.wwise import waapi_utils, mixing_utils, wwise_compat
-from libraries.wwise_object import WwiseObjectType, WwiseObject
+from objects.wwise_object import WwiseObjectType, WwiseObject
 
 
 # 打破Container并将内容移出

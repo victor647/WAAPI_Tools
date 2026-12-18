@@ -8,7 +8,7 @@ from libraries.utils import audio_utils, path_utils
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, localization_utils, project_utils, event_utils, waapi_utils, \
     workunit_utils, wwise_compat
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # 检测Sound是否播放样本，还是播放其他插件

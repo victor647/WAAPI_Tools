@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import project_utils
-from libraries.wwise_object import WwiseObject
+from objects.wwise_object import WwiseObject
 
 
 # 插件参数里代表「Quality」的属性名（不同 Format 叫法不同）

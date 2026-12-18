@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import waapi_utils
-from libraries.wwise_object import WwiseObject
+from objects.wwise_object import WwiseObject
 
 # 可能带 ActiveSourceList 的对象类型
 OWNER_TAGS = {

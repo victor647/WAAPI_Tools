@@ -10,7 +10,7 @@ from PySide6.QtCore import QModelIndex, Qt
 from libraries.utils import path_utils
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, event_utils, transport_utils, waapi_utils, wwise_compat
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from table.wwise_table_context_menu import add_common_object_actions
 from table.wwise_object_table import WwiseObjectTable, WwiseTableDisplayMode
 from table.wwise_table_headers import *

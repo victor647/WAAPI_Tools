@@ -1,8 +1,8 @@
 import os.path
 from data import project_conventions
 from libraries.utils.wwise import audio_source_utils, soundbank_utils, event_utils, waapi_utils, wwise_compat
-from libraries.wwise_object import WwiseObject, WwiseObjectType
-from libraries.wwise_object_properties import BUILTIN_ACCESSORS
+from objects.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object_properties import BUILTIN_ACCESSORS
 from libraries.utils.log_utils import Logger
 
 

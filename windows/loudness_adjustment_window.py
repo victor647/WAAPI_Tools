@@ -24,7 +24,7 @@ from libraries.utils.qt_utils import resize_table_and_window
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import audio_source_utils, mixing_utils, project_utils
 from libraries.utils.wwise import waapi_utils
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from table.wwise_table_context_menu import select_row_objects
 from ui.LoudnessAdjustment_ui import Ui_LoudnessAdjustment
 from windows.audio_preview_window import AudioPreviewWindow

@@ -3,7 +3,7 @@ from libraries.utils import io_utils
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import project_utils, waapi_utils
 from libraries.multi_thread import batch_processor
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # 从FMOD导出的json导入Event

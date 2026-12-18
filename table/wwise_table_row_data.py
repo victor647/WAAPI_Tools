@@ -5,7 +5,7 @@ from libraries.table_view.table_row_data import TableRowData
 from libraries.utils import path_utils
 from libraries.utils.vcs import vcs_utils
 from libraries.utils.wwise import common_utils, audio_source_utils, localization_utils, event_utils, soundbank_utils, waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from table.wwise_table_headers import *
 
 # Wwise EventAction 的 ActionType 数值 → 展示名（已取官方显示名路径末尾的名称）

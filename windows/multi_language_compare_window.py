@@ -18,7 +18,7 @@ from data import user_config
 from libraries.utils.qt_utils import resize_table_and_window
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import audio_source_utils, localization_utils, waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from libraries.table_view.table_context_menu import (
     CellCapability,
     CellPayload,

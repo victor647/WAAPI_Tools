@@ -7,7 +7,7 @@ import inspect as _inspect
 
 from libraries import tool_registry
 from libraries.waapi_client import WAAPIClient
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from libraries.utils.wwise import (
     wwise_compat,
     waapi_utils,

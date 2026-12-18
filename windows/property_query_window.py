@@ -12,7 +12,7 @@ from libraries.table_view.table_csv_export import export_table_widget_csv
 from libraries.utils.qt_utils import resize_table_and_window
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import waapi_utils
-from libraries.wwise_object import WwiseObject
+from objects.wwise_object import WwiseObject
 from libraries.table_view.table_context_menu import install_row_object_context
 from ui.PropertyQuery_ui import Ui_PropertyQuery
 

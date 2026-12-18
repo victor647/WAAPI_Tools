@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QTableWidget
 
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import audio_source_utils, waapi_utils
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 # 打开 AudioSource 对应的音频预览窗口

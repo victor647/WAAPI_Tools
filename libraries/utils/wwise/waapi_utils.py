@@ -2,7 +2,7 @@ from typing import Iterator
 
 from data import user_config
 from libraries.waapi_client import WAAPIClient
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 
 

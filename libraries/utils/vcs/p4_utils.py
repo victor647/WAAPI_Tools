@@ -5,14 +5,14 @@ from enum import Enum
 from P4 import P4, P4Exception
 from PySide6.QtCore import QDateTime
 
-from data import project_conventions
+from data import user_config
 from libraries.utils.log_utils import Logger
 from libraries.singleton import Singleton
 
-# 连接与默认 changelist 描述来自工程规范文件的 VersionControl 节点（随工程保存）
-P4_SERVER = project_conventions.get_p4_server()
-P4_CHARSET = project_conventions.get_p4_charset()
-P4_CHANGELIST_DESCRIPTION = project_conventions.get_p4_changelist_description()
+# 连接与默认 changelist 描述来自用户配置文件的 version_control 节点
+P4_SERVER = user_config.get_p4_server()
+P4_CHARSET = user_config.get_p4_charset()
+P4_CHANGELIST_DESCRIPTION = user_config.get_p4_changelist_description()
 
 NEW_CHANGELIST_REGEX = re.compile(r"Change (\d+) created.")
 

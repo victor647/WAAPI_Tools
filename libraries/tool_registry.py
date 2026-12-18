@@ -27,6 +27,7 @@ from libraries.utils.wwise import (
     game_sync_utils,
     localization_utils,
     mixing_utils,
+    profiler_utils,
     project_utils,
     soundbank_utils,
     transport_utils,
@@ -36,7 +37,7 @@ from libraries.utils.wwise import (
 from libraries.utils.log_utils import Logger
 from libraries.utils import path_utils
 from data import user_config
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 # 单次可列出的音频源上限 / 可统计的对象上限，防止一次请求拖垮上下文
 AUDIO_SOURCE_LIST_LIMIT = 300
@@ -2466,6 +2467,350 @@ register_tool(
             "arguments": {"object_ids": ["@table"], "confirmed": True},
         },
     ],
+)
+
+
+def _tool_get_available_consoles() -> dict:
+    consoles = profiler_utils.get_available_consoles()
+    return {"consoles": consoles, "count": len(consoles)}
+
+
+register_tool(
+    name="get_available_consoles",
+    description="扫描并返回当前本机或局域网内可连接的 Wwise Sound Engine 实例列表（用于连接 Profiler）",
+    handler=_tool_get_available_consoles,
+    parameters={"type": "object", "properties": {}},
+    group="远程 Profiler",
+)
+
+
+def _tool_get_remote_connection_status() -> dict:
+    return profiler_utils.get_remote_connection_status()
+
+
+register_tool(
+    name="get_remote_connection_status",
+    description="查询当前 Wwise Authoring 远程 Profiler 的连接状态",
+    handler=_tool_get_remote_connection_status,
+    parameters={"type": "object", "properties": {}},
+    group="远程 Profiler",
+)
+
+
+def _tool_connect_remote_profiler(
+    host: str,
+    command_port: int | None = None,
+    notification_port: int | None = None,
+    app_name: str | None = None,
+) -> dict:
+    ok = profiler_utils.connect_remote(
+        host=host,
+        command_port=command_port,
+        notification_port=notification_port,
+        app_name=app_name,
+    )
+    return {"connected": ok, "host": host}
+
+
+register_tool(
+    name="connect_remote_profiler",
+    description="让 Wwise Authoring 主动连接到指定的远程游戏/引擎实例进行 Profiler 分析",
+    handler=_tool_connect_remote_profiler,
+    parameters={
+        "type": "object",
+        "properties": {
+            "host": {"type": "string", "description": "目标主机 IP 或主机名，例如 127.0.0.1"},
+            "command_port": {"type": "integer", "description": "可选，Command Port"},
+            "notification_port": {"type": "integer", "description": "可选，Notification Port"},
+            "app_name": {"type": "string", "description": "可选，应用名称"},
+        },
+        "required": ["host"],
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_disconnect_remote_profiler() -> dict:
+    return {"disconnected": profiler_utils.disconnect_remote()}
+
+
+register_tool(
+    name="disconnect_remote_profiler",
+    description="断开当前 Wwise Authoring 的远程 Profiler 连接",
+    handler=_tool_disconnect_remote_profiler,
+    parameters={"type": "object", "properties": {}},
+    group="远程 Profiler",
+)
+
+
+def _tool_start_profiler_capture() -> dict:
+    return {"started": profiler_utils.start_profiler_capture()}
+
+
+register_tool(
+    name="start_profiler_capture",
+    description="开始 Wwise Profiler 抓包（需先连接远程 Profiler 或在本地播放）",
+    handler=_tool_start_profiler_capture,
+    parameters={"type": "object", "properties": {}},
+    group="远程 Profiler",
+)
+
+
+def _tool_stop_profiler_capture() -> dict:
+    return {"stopped": profiler_utils.stop_profiler_capture()}
+
+
+register_tool(
+    name="stop_profiler_capture",
+    description="停止 Wwise Profiler 抓包",
+    handler=_tool_stop_profiler_capture,
+    parameters={"type": "object", "properties": {}},
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_cursor_time(cursor: str = "capture") -> dict:
+    return {"cursor": cursor, "time_ms": profiler_utils.get_profiler_cursor_time(cursor)}
+
+
+register_tool(
+    name="get_profiler_cursor_time",
+    description="获取当前 Wwise Profiler 光标时间（毫秒）",
+    handler=_tool_get_profiler_cursor_time,
+    parameters={
+        "type": "object",
+        "properties": {
+            "cursor": {
+                "type": "string",
+                "enum": ["capture", "user"],
+                "description": "光标类型：capture（抓包最新时间）或 user（用户选中时间），默认 capture",
+            },
+        },
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_voices(time: str | int = "capture", fields: list[str] | None = None,
+                              name: str | None = None, pipeline_id: int | None = None,
+                              game_object_id: int | None = None, object_guid: str | None = None) -> dict:
+    voices = profiler_utils.get_profiler_voices(
+        time, fields, name, pipeline_id, game_object_id, object_guid)
+    return {"voices": voices, "count": len(voices)}
+
+
+register_tool(
+    name="get_profiler_voices",
+    description="获取 Wwise Profiler 指定时间点的活跃/虚拟声部（Voices）列表，可按名称/管线ID/GameObjectID/对象GUID过滤（不传则不过滤）",
+    handler=_tool_get_profiler_voices,
+    parameters={
+        "type": "object",
+        "properties": {
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+            "fields": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "可选，要返回的字段，如 objectName、isVirtual、baseVolume、priority；省略只返回 pipelineID/objectGUID/gameObjectID",
+            },
+            "name": {
+                "type": "string",
+                "description": "可选，按 Voice 对象名（objectName）子串过滤，不区分大小写",
+            },
+            "pipeline_id": {
+                "type": "integer",
+                "description": "可选，按 Voice 的 pipelineID 精确过滤",
+            },
+            "game_object_id": {
+                "type": "integer",
+                "description": "可选，按 Game Object ID 精确过滤",
+            },
+            "object_guid": {
+                "type": "string",
+                "description": "可选，按 Wwise 对象 GUID 精确过滤",
+            },
+        },
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_voice_contributions(voice_pipeline_id: int | list[int],
+                                           time: str | int = "capture") -> dict:
+    return profiler_utils.get_profiler_voice_contributions(voice_pipeline_id, time)
+
+
+register_tool(
+    name="get_profiler_voice_contributions",
+    description="获取指定 Voice（voicePipelineID）的音量、滤波、衰减等完整贡献链路；传列表时逐条查询后合并",
+    handler=_tool_get_profiler_voice_contributions,
+    parameters={
+        "type": "object",
+        "properties": {
+            "voice_pipeline_id": {
+                "type": ["integer", "array"],
+                "items": {"type": "integer"},
+                "description": "Voice 的 pipelineID（来自 get_profiler_voices），可传单个整数或整数列表",
+            },
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+        },
+        "required": ["voice_pipeline_id"],
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_busses(time: str | int = "capture", fields: list[str] | None = None,
+                              name: str | None = None) -> dict:
+    busses = profiler_utils.get_profiler_busses(time, fields, name)
+    return {"busses": busses, "count": len(busses)}
+
+
+register_tool(
+    name="get_profiler_busses",
+    description="获取 Wwise Profiler 指定时间点的总线（Busses）实时状态列表，可按 Bus 名称过滤（不传则返回全部）",
+    handler=_tool_get_profiler_busses,
+    parameters={
+        "type": "object",
+        "properties": {
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+            "fields": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "可选，要返回的字段，如 objectName、volume、voiceCount、depth；不传则返回该 Bus 的全部字段",
+            },
+            "name": {
+                "type": "string",
+                "description": "可选，按 Bus 名称过滤（不区分大小写），只返回匹配的 Bus；不传则不过滤",
+            },
+        },
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_game_objects(time: str | int = "capture", name: str | None = None) -> dict:
+    game_objects = profiler_utils.get_profiler_game_objects(time, name)
+    return {"game_objects": game_objects, "count": len(game_objects)}
+
+
+register_tool(
+    name="get_profiler_game_objects",
+    description="获取 Wwise Profiler 指定时间点已注册的 Game Objects 列表，可按名称（子串、不区分大小写）过滤",
+    handler=_tool_get_profiler_game_objects,
+    parameters={
+        "type": "object",
+        "properties": {
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+            "name": {
+                "type": "string",
+                "description": "可选，按 Game Object 名称的子串过滤（不区分大小写），不传则返回全部",
+            },
+        },
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_find_game_object(name: str, time: str | int = "capture") -> dict:
+    keyword = str(name or "").strip()
+    if not keyword:
+        return {"found": False, "error": "name 不能为空", "game_objects": [], "count": 0}
+    game_objects = profiler_utils.get_profiler_game_objects(time, keyword)
+    return {
+        "found": bool(game_objects),
+        "game_objects": game_objects,
+        "count": len(game_objects),
+        "ids": [row.get("id") for row in game_objects],
+    }
+
+
+register_tool(
+    name="find_game_object",
+    description="根据名字查找 Wwise Profiler 中的 Game Object 及其 ID（名称子串匹配，不区分大小写）",
+    handler=_tool_find_game_object,
+    parameters={
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "description": "要查找的 Game Object 名称或名称片段"},
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+        },
+        "required": ["name"],
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_get_profiler_rtpcs(time: str | int = "capture", name: str | None = None,
+                             game_object_id: int | None = None) -> dict:
+    rtpcs = profiler_utils.get_profiler_rtpcs(time, name, game_object_id)
+    return {"rtpcs": rtpcs, "count": len(rtpcs)}
+
+
+register_tool(
+    name="get_profiler_rtpcs",
+    description="获取 Wwise Profiler 指定时间点的 RTPC 实时数值列表，可按 RTPC 名称与 Game Object ID 过滤（不传则不过滤）",
+    handler=_tool_get_profiler_rtpcs,
+    parameters={
+        "type": "object",
+        "properties": {
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+            "name": {
+                "type": "string",
+                "description": "可选，按 RTPC 名称过滤（不区分大小写），不传则不过滤",
+            },
+            "game_object_id": {
+                "type": "integer",
+                "description": "可选，按 Game Object ID 过滤，不传则不过滤",
+            },
+        },
+    },
+    group="远程 Profiler",
+)
+
+
+def _tool_export_profiler_snapshot(time: str = "capture", file_path: str = "") -> dict:
+    # 无 Qt 版本：与 GUI 导出共用 libraries/utils/wwise/profiler_snapshot.py 的数据构建逻辑
+    from libraries.utils.wwise.profiler_snapshot import export_profiler_snapshot
+    return export_profiler_snapshot(time, file_path)
+
+
+register_tool(
+    name="export_profiler_snapshot",
+    description="获取当前 Profiler 快照并按 GUI「导出」按钮的格式写出 JSON 文件（忽略界面筛选 checkbox；导出表格实际内容）",
+    handler=_tool_export_profiler_snapshot,
+    parameters={
+        "type": "object",
+        "properties": {
+            "time": {
+                "type": ["string", "integer"],
+                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
+            },
+            "file_path": {
+                "type": "string",
+                "description": "导出 JSON 文件的保存路径（如 D:\\snapshot.json）",
+            },
+        },
+        "required": ["file_path"],
+    },
+    group="远程 Profiler",
 )
 
 

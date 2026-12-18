@@ -238,20 +238,20 @@ class ProjectSettingsWindow(BaseDialog, Ui_ProjectSettings):
             allowed_by_platform[name] = value
         user_config.save_optimize_random_count_settings(default, allowed_by_platform)
 
-    # 版本控制设置：读入类型与对应客户端字段（存在工程规范文件的 VersionControl 节点，随工程走）
+    # 版本控制设置：读入类型与对应客户端字段（保存在 user_config.json 的 version_control 节点）
     def __load_vcs_values(self):
-        mode = project_conventions.get_version_control_mode()
-        index = project_conventions.VCS_MODES.index(mode) if mode in project_conventions.VCS_MODES else 0
+        mode = user_config.get_version_control_mode()
+        index = user_config.VCS_MODES.index(mode) if mode in user_config.VCS_MODES else 0
         self.cbbVcsMode.blockSignals(True)
         self.cbbVcsMode.setCurrentIndex(index)
         self.cbbVcsMode.blockSignals(False)
-        self.iptP4Server.setText(project_conventions.get_p4_server())
-        self.iptP4Charset.setText(project_conventions.get_p4_charset())
-        self.iptP4ChangelistDescription.setText(project_conventions.get_p4_changelist_description())
-        self.iptSvnExecutable.setText(project_conventions.get_svn_executable())
-        self.iptSvnUsername.setText(project_conventions.get_svn_username())
-        self.iptSvnPassword.setText(project_conventions.get_svn_password())
-        self.iptSvnCommitMessage.setText(project_conventions.get_svn_commit_message())
+        self.iptP4Server.setText(user_config.get_p4_server())
+        self.iptP4Charset.setText(user_config.get_p4_charset())
+        self.iptP4ChangelistDescription.setText(user_config.get_p4_changelist_description())
+        self.iptSvnExecutable.setText(user_config.get_svn_executable())
+        self.iptSvnUsername.setText(user_config.get_svn_username())
+        self.iptSvnPassword.setText(user_config.get_svn_password())
+        self.iptSvnCommitMessage.setText(user_config.get_svn_commit_message())
         self.lblVcsStatus.setText("未测试连接")
         self.lblVcsStatus.setStyleSheet("")
         self.__update_vcs_controls_state()
@@ -278,35 +278,35 @@ class ProjectSettingsWindow(BaseDialog, Ui_ProjectSettings):
                 (self.lblSvnCommitMessage, self.iptSvnCommitMessage)), start=4):
             self.__set_vcs_row_visible(row, label, field, not is_p4)
 
-    # 把「版本控制」Tab 的内容写进内存里的工程规范（保存规范文件时一并落盘）
-    def __apply_vcs_to_conventions(self):
+    # 把「版本控制」Tab 的内容写入 user_config.json
+    def __save_vcs_settings(self) -> bool:
         index = self.cbbVcsMode.currentIndex()
-        mode = (project_conventions.VCS_MODES[index]
-                if 0 <= index < len(project_conventions.VCS_MODES)
-                else project_conventions.DEFAULT_VCS_MODE)
-        self.__conventions["VersionControl"] = {
-            "Mode": mode,
-            "P4": {
-                "Server": self.iptP4Server.text().strip(),
-                "Charset": self.iptP4Charset.text().strip() or project_conventions.DEFAULT_P4_CHARSET,
-                "ChangelistDescription": self.iptP4ChangelistDescription.text().strip()
-                                          or project_conventions.DEFAULT_P4_CHANGELIST_DESCRIPTION,
+        mode = (user_config.VCS_MODES[index]
+                if 0 <= index < len(user_config.VCS_MODES)
+                else user_config.DEFAULT_VCS_MODE)
+        vcs_config = {
+            "mode": mode,
+            "p4": {
+                "server": self.iptP4Server.text().strip(),
+                "charset": self.iptP4Charset.text().strip() or user_config.DEFAULT_P4_CHARSET,
+                "changelist_description": self.iptP4ChangelistDescription.text().strip()
+                                          or user_config.DEFAULT_P4_CHANGELIST_DESCRIPTION,
             },
-            "SVN": {
-                "Executable": self.iptSvnExecutable.text().strip() or project_conventions.DEFAULT_SVN_EXECUTABLE,
-                "Username": self.iptSvnUsername.text().strip(),
-                "Password": self.iptSvnPassword.text(),
-                "CommitMessage": self.iptSvnCommitMessage.text().strip()
-                                 or project_conventions.DEFAULT_SVN_COMMIT_MESSAGE,
+            "svn": {
+                "executable": self.iptSvnExecutable.text().strip() or user_config.DEFAULT_SVN_EXECUTABLE,
+                "username": self.iptSvnUsername.text().strip(),
+                "password": self.iptSvnPassword.text(),
+                "commit_message": self.iptSvnCommitMessage.text().strip()
+                                  or user_config.DEFAULT_SVN_COMMIT_MESSAGE,
             },
         }
         # 设置变了，之前的可用性与作者缓存作废
         vcs_utils.clear_cache()
+        return user_config.save_version_control_config(vcs_config)
 
-    # 测试版本控制连接：先把当前填写内容写进规范文件（不关窗口），再探测一次
+    # 测试版本控制连接：先把当前填写内容写进 user_config.json（不关窗口），再探测一次
     def _on_vcs_test_clicked(self):
-        self.__apply_vcs_to_conventions()
-        if not project_conventions.save_conventions(dict(self.__conventions)):
+        if not self.__save_vcs_settings():
             self.lblVcsStatus.setText("设置保存失败，无法测试连接")
             self.lblVcsStatus.setStyleSheet("color: #c62828;")
             Logger().error("版本控制设置保存失败，无法测试连接")
@@ -604,7 +604,7 @@ class ProjectSettingsWindow(BaseDialog, Ui_ProjectSettings):
     def save_settings(self):
         self.save_ai_settings()
         self.__save_random_count_settings()
-        self.__apply_vcs_to_conventions()
+        self.__save_vcs_settings()
         new_conventions = dict(self.__conventions)
         acronym_map = {}
         color_map = {}

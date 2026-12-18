@@ -3,7 +3,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QButtonGroup,
+    QDialog,
+    QFileDialog,
+    QMessageBox,
+    QWidget,
+)
 
 from libraries.multi_thread import batch_processor
 from libraries.table_view.table_csv_export import export_table_view_csv
@@ -15,7 +22,7 @@ from libraries.utils.wwise import (
     compression_utils, localization_utils, project_utils, soundbank_info_utils,
     soundbank_utils, waapi_utils,
 )
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from ui.MediaSize_ui import Ui_MediaSize
 
 
@@ -91,6 +98,14 @@ class MediaSizeWindow(BaseAnalysisDialog, Ui_MediaSize):
 
     # 绑定信号槽（控件来自 ui/MediaSize.ui）
     def setup_triggers(self):
+        self.__grp_mode = QButtonGroup(self)
+        self.__grp_mode.addButton(self.rbnModeWwise)
+        self.__grp_mode.addButton(self.rbnModeXml)
+
+        self.__grp_lang = QButtonGroup(self)
+        self.__grp_lang.addButton(self.rbnLangAll)
+        self.__grp_lang.addButton(self.rbnLangActive)
+
         self.btnAnalyze.clicked.connect(self.__start_measuring)
         self.btnExportCsv.clicked.connect(self.export_csv)
         self.tblMediaSize.doubleClicked.connect(self.__on_table_double_clicked)

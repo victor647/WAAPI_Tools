@@ -20,7 +20,7 @@ from libraries.utils import ai_utils, path_utils
 from data import user_config
 from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import common_utils, event_utils, waapi_utils, wwise_compat
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 
 # 每个工具结果回传给模型的最大字符数，避免长列表撑爆上下文
 RESULT_CHAR_LIMIT = 6000

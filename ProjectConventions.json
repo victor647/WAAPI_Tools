@@ -89,20 +89,6 @@
     "UseAutoDefinedBank": true,
     "SplitEventMedia": false
   },
-  "VersionControl": {
-    "Mode": "svn",
-    "P4": {
-      "Server": "",
-      "Charset": "utf8",
-      "ChangelistDescription": "【WAAPI_Tools】自动创建的修改"
-    },
-    "SVN": {
-      "Executable": "svn",
-      "Username": "liuziqi09",
-      "Password": "Lyl260626!",
-      "CommitMessage": "【WAAPI_Tools】自动创建的修改"
-    }
-  },
   "LocalizationConvention": {
     "LanguageInFileName": false
   }

@@ -29,7 +29,7 @@ from libraries.utils.log_utils import Logger
 from libraries.utils.wwise import (
     project_utils, soundbank_info_utils, waapi_utils, work_unit_parse_utils, wwise_compat, wem_utils,
 )
-from libraries.wwise_object import WwiseObject, WwiseObjectType
+from objects.wwise_object import WwiseObject, WwiseObjectType
 from ui.MediaDuplicate_ui import Ui_MediaDuplicate
 from windows.audio_preview_window import AudioPreviewWindow
 from windows.media_duplicate_detail_window import MediaDuplicateDetailWindow

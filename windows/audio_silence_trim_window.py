@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 import globals.global_variables as gv
-from libraries.wwise_object import WwiseObjectType
+from objects.wwise_object import WwiseObjectType
 from ui.AudioSilenceTrimmer_ui import Ui_AudioSilenceTrimmer
 from libraries.multi_thread import batch_processor
 from windows.audio_preview_window import AudioPreviewMode, AudioPreviewWindow

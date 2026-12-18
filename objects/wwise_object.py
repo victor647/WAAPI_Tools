@@ -1,6 +1,6 @@
 from enum import Enum
 
-from libraries.wwise_object_properties import BUILTIN_ACCESSORS, TYPE_PROPERTIES
+from objects.wwise_object_properties import BUILTIN_ACCESSORS, TYPE_PROPERTIES
 
 
 # 属性名统一成小写再做查表：去掉 @ / @@ 前缀与访问器括号，点号后是目标对象自己的字段，只看第一段

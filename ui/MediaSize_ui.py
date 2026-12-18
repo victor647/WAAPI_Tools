@@ -45,10 +45,9 @@ class Ui_MediaSize(object):
 
         self.optionRow.addWidget(self.rbnModeXml)
 
-        self.lblPlatform = QLabel(MediaSize)
-        self.lblPlatform.setObjectName(u"lblPlatform")
+        self.modeLanguageSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.optionRow.addWidget(self.lblPlatform)
+        self.optionRow.addItem(self.modeLanguageSpacer)
 
         self.lblLanguageFilter = QLabel(MediaSize)
         self.lblLanguageFilter.setObjectName(u"lblLanguageFilter")
@@ -69,6 +68,12 @@ class Ui_MediaSize(object):
         self.optionSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.optionRow.addItem(self.optionSpacer)
+
+        self.lblPlatform = QLabel(MediaSize)
+        self.lblPlatform.setObjectName(u"lblPlatform")
+        self.lblPlatform.setAlignment(Qt.AlignRight|Qt.AlignTrailing|Qt.AlignVCenter)
+
+        self.optionRow.addWidget(self.lblPlatform)
 
 
         self.mainLayout.addLayout(self.optionRow)
@@ -147,7 +152,6 @@ class Ui_MediaSize(object):
         self.rbnModeXml.setToolTip(QCoreApplication.translate("MediaSize", u"\u53ea\u6309 SoundBanksInfo.xml \u91cc\u7684\u5e73\u53f0\u548c\u6253\u5305 wem \u8def\u5f84\u7edf\u8ba1\uff0c\u4e0d\u8bfb\u53d6 Wwise \u5f53\u524d\u5e73\u53f0\u7684 convertedWemFilePath\u3002", None))
 #endif // QT_CONFIG(tooltip)
         self.rbnModeXml.setText(QCoreApplication.translate("MediaSize", u"SoundBanksInfo", None))
-        self.lblPlatform.setText(QCoreApplication.translate("MediaSize", u"\u5f53\u524d\u5e73\u53f0\uff1a-", None))
         self.lblLanguageFilter.setText(QCoreApplication.translate("MediaSize", u"\u8bed\u8a00\u7b5b\u9009", None))
 #if QT_CONFIG(tooltip)
         self.rbnLangAll.setToolTip(QCoreApplication.translate("MediaSize", u"\u7edf\u8ba1\u5168\u90e8\u8bed\u8a00\u3002\u4e0e\u300c\u9ad8\u7ea7\u7b5b\u9009 \u2192 \u8bed\u8a00\u7b5b\u9009\u300d\u5171\u7528\u540c\u4e00\u8bbe\u7f6e\uff1b\u70b9\u51fb\u300c\u5206\u6790\u300d\u540e\u751f\u6548\u3002", None))
@@ -157,6 +161,7 @@ class Ui_MediaSize(object):
         self.rbnLangActive.setToolTip(QCoreApplication.translate("MediaSize", u"\u53ea\u7edf\u8ba1\u5f53\u524d\u8bed\u8a00\u7684\u6e90\uff08SFX \u7b49\u975e\u672c\u5730\u5316\u6e90\u59cb\u7ec8\u4fdd\u7559\uff09\u3002\u4e0e\u300c\u9ad8\u7ea7\u7b5b\u9009 \u2192 \u8bed\u8a00\u7b5b\u9009\u300d\u5171\u7528\u540c\u4e00\u8bbe\u7f6e\uff1b\u70b9\u51fb\u300c\u5206\u6790\u300d\u540e\u751f\u6548\u3002", None))
 #endif // QT_CONFIG(tooltip)
         self.rbnLangActive.setText(QCoreApplication.translate("MediaSize", u"\u5f53\u524d\u8bed\u8a00", None))
+        self.lblPlatform.setText(QCoreApplication.translate("MediaSize", u"\u5f53\u524d\u5e73\u53f0\uff1a-", None))
         self.lblSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"SoundBanksInfo.xml", None))
         self.iptSoundBanksInfoPath.setPlaceholderText(QCoreApplication.translate("MediaSize", u"\u9009\u62e9 SoundBanksInfo.xml", None))
         self.btnChooseSoundBanksInfo.setText(QCoreApplication.translate("MediaSize", u"\u9009\u62e9...", None))

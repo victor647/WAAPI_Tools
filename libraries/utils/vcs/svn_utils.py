@@ -6,7 +6,7 @@ from enum import Enum
 from PySide6.QtCore import QDateTime, Qt
 
 from libraries.singleton import Singleton
-from data import project_conventions
+from data import user_config
 from libraries.utils.log_utils import Logger
 
 
@@ -128,10 +128,10 @@ class SVNPath(object):
 class SVNClient(metaclass=Singleton):
 
     def __init__(self):
-        self.executable = project_conventions.get_svn_executable()
-        self._username = project_conventions.get_svn_username()
-        self._password = project_conventions.get_svn_password()
-        self._commit_message = project_conventions.get_svn_commit_message()
+        self.executable = user_config.get_svn_executable()
+        self._username = user_config.get_svn_username()
+        self._password = user_config.get_svn_password()
+        self._commit_message = user_config.get_svn_commit_message()
         self._wc_root = None
 
     # region login info
