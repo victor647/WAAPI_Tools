@@ -203,7 +203,10 @@ def _load_guidelines() -> str:
 def _handler_get_guidelines(args: dict) -> dict:
     note = (
         "> MCP 环境说明：`@table` / `@selection` 与 `gui_*` 工具仅在软件内 AI 助手可用；"
-        "通过 MCP 调用时一律传真实 GUID。\n\n"
+        "通过 MCP 调用时一律传真实 GUID。\n"
+        "> MCP 不会按关键词自动加载技能：先读下面的「技能」索引，再用 `list_skills` / `load_skill(name)` "
+        "或 `match_skills(query=用户原话)` 取相关专题技能（waql / search / property / event / recipes / tool-map / compat），"
+        "按技能里的说明组织 toolchain。\n\n"
     )
     return {"instructions": note + _load_guidelines()}
 
@@ -300,7 +303,7 @@ def _handler_get_tool_reference(args: dict) -> dict:
 
 register_tool(
     "get_guidelines",
-    "返回本工具集的使用指南：工具路由规则、修改/确认约定、WAQL 语法要点、Wwise 2025+ 路径与类型变化。会话开始时调用一次即可，内容不会变。外部 MCP 客户端在不确定如何选工具时应先调用它。",
+    "返回本工具集的使用指南（常驻规则）与技能索引。会话开始时先调用一次；然后按用户需求用 match_skills(query=用户原话) 或 list_skills → load_skill(name) 加载对应专题技能（waql / search / property / event / recipes / tool-map / compat），技能里写有正确的 toolchain 写法和常见坑。外部 MCP 客户端务必先读它。",
     {"type": "object", "properties": {}, "required": []},
     _handler_get_guidelines,
     needs_waapi=False,
@@ -382,45 +385,125 @@ register_tool(
 # —— 工具分组与按需加载 ——
 # core 常驻；其余分组由 AI 调 load_tools 后再暴露，减少每轮下发的工具数量。
 _TOOL_GROUP_DESCRIPTIONS = {
+    "core": "常驻：与 MCP / 工具本身相关——工具元信息（指南/schema/示例/参考/分组加载）+ 工具结果的通用组合分析（count/group/aggregate）",
+    "reference": "对象关系查询：上下级（父/祖先/子级/后代）与引用关系（谁引用它、是否被 Event 引用）",
+    "search": "查找 / 搜索对象：按路径、名称、类型、属性查找，WAQL 查询，按 GUID 取基础信息",
+    "property": "对象属性：读取/设置属性、备注（Notes）、启用（Inclusion）、颜色（Color）、引用属性，以及导出属性与备注",
+    "manipulation": "通用对象修改：创建、移动、复制、改名、删除、建父级/类型转换（含移动到当前选中 / 从当前选中复制）",
+    "event": "Event / EventAction：事件目标、Event Action、Play Event、事件改名、事件导出与 Bank 映射",
+    "container": "容器与层级结构：类型转换（ActorMixer/Container）、打断/替换父级、Switch 映射、随机容器、Playlist",
+    "audio_source": "AudioSource / Sound：音频源与源文件读写、音频导入/替换、Source Editor 编辑、响度/静音裁剪/同步裁剪等音频分析",
+    "localization": "本地化 / 语言：语言读取、语言 wav 路径、是否已本地化、多语言导入与静音补齐、Voice/Sound 转换、多语言对比",
+    "mixing": "Bus / Effect / 3D 定位 / 混音：Effect 槽、Output Bus、3D、Fader 下传、音量并入增益",
+    "rtpc": "RTPC / Game Parameter：RTPC 读写、复制",
+    "soundbank": "SoundBank：创建、包含项、体积、Bank 分配矩阵",
+    "convention": "工程规范：按规范批量命名/设色/备注更新、读表重命名、模板替换；以及源文件命名、Originals 目录整理、清理无用 .akd、按约定路径导入等",
+    "project": "工程级信息：项目路径/目录/Originals、工程版本、getInfo / getProjectInfo / Project 属性",
+    "command": "界面命令与交互：撤销/重做（含撤销组）、执行 Wwise UI 命令、在 Wwise 中选中 / 前台、读取当前选中、Transport 播放/停止、保存工程、断开/重连 WAAPI client（切工程后无需重启 MCP）",
+    "stats": "统计：媒体大小、媒体查重、WEM 格式、随机容器数量、Bank 体积、音频资源大小",
+    "profiler": "远程 Profiler：连接、采集、Voice/RTPC/Bus/GameObject 快照与导出",
     "auto_compression": "自动转码（Conversion）分析与应用",
-    "soundbank": "SoundBank 创建、包含项、体积统计",
-    "localization": "多语言样本导入、补静音、语言槽位",
-    "rtpc_effects": "RTPC、Effect 槽、Output Bus、3D 定位",
-    "source_files": "磁盘源文件编辑/导入/整理（多为危险操作）",
-    "work_unit": "WWU / 工程文件离线读取（不连接 Wwise）",
-    "advanced": "临时脚本等高级逃生口",
+    "import_export": "对象列表/属性/备注的导入导出",
 }
 
 _TOOL_GROUP_NAMES = {
-    "soundbank": {
-        "add_objects_to_bank", "clear_bank_inclusions", "create_bank_for_object",
-        "create_sound_bank_by_name", "get_bank_inclusions", "get_total_bank_size",
-        "set_bank_inclusion", "set_inclusion_type",
+    "core": {
+        "aggregate_tool_chain", "count_tool_items", "get_guidelines", "get_tool_examples",
+        "get_tool_reference", "get_tool_schema", "group_tool_items", "list_skills", "list_tool_groups",
+        "load_skill", "load_tools", "match_skills",
+    },
+    "reference": {
+        "get_ancestor_objects", "get_children", "get_descendants_of_type", "get_object_references",
+        "get_parent_object",
+    },
+    "search": {
+        "find_all_objects_by_name", "find_all_objects_by_type", "find_object_by_name_and_type",
+        "find_object_by_path", "find_objects_by_property", "get_full_info_from_obj_id",
+        "waql_query",
+    },
+    "property": {
+        "dump_object_notes", "dump_object_properties", "get_object_property", "get_objects_info",
+        "import_object_notes", "search_property_schema", "set_object_color", "set_object_inclusion",
+        "set_object_notes", "set_object_property", "set_object_reference",
+    },
+    "manipulation": {
+        "convert_to_type", "copy_from_selection", "copy_object",
+        "create_object_at_default_location", "create_object_by_path", "create_parent",
+        "delete_object", "move_object", "move_to_selection", "rename_object",
+    },
+    "event": {
+        "build_event_bank_map", "clear_event_actions", "create_event_action", "create_play_event",
+        "event_media_stats", "export_all_events", "get_event_targets", "rename_event_by_target",
+    },
+    "container": {
+        "assign_switch_mapping", "auto_assign_switch_mappings", "break_container",
+        "create_folders_recursively", "get_available_switch_items", "get_switch_mappings",
+        "group_as_random", "remove_switch_mappings", "rename_random_children", "replace_parent",
+        "set_sequence_container_playlist", "split_by_net_role", "split_underscore_to_folder",
+    },
+    "audio_source": {
+        "add_to_source_control", "apply_source_edits", "get_audio_sources", "import_audio_file",
+        "loudness_adjust", "loudness_report", "replace_audio_file", "reset_source_editor",
+        "silence_trim_apply", "silence_trim_report", "sync_trim_apply", "sync_trim_report",
     },
     "localization": {
-        "localize_languages", "import_silence", "add_silence", "get_wave_path_for_language",
+        "add_silence", "convert_to_sound", "convert_to_voice", "get_all_language_names",
+        "get_current_language", "get_default_language", "get_sound_language", "import_silence",
+        "is_localized", "localize_languages", "multi_language_compare",
     },
-    "rtpc_effects": {
-        "add_rtpc", "clear_rtpc", "copy_rtpc", "add_effect", "clear_effects",
-        "get_or_create_bus", "set_output_bus", "set_sound_3d",
+    "mixing": {
+        "add_effect", "clear_effects", "get_or_create_bus", "mix_down_mix_fader",
+        "mix_volume_to_gain", "set_effect_slot_property", "set_output_bus", "set_sound_3d",
     },
-    "source_files": {
-        "apply_source_edits", "reset_source_editor", "replace_audio_file",
-        "auto_import_by_path", "rename_original_to_wwise", "tidy_original_folders",
-        "delete_unused_akd_files", "add_to_source_control",
+    "rtpc": {
+        "add_rtpc", "clear_rtpc", "copy_rtpc",
     },
-    "advanced": {"run_wwise_script"},
+    "soundbank": {
+        "add_objects_to_bank", "bank_matrix_assign_media", "bank_matrix_create_banks",
+        "bank_matrix_plan", "clear_bank_inclusions", "create_bank_for_object",
+        "create_sound_bank_by_name", "get_bank_inclusions", "set_bank_inclusion",
+        "set_inclusion_type",
+    },
+    "convention": {
+        "auto_import_by_path", "auto_update_notes_and_colors", "delete_unused_akd_files",
+        "get_wav_subfolder", "rename_by_table", "rename_objects_by_rule",
+        "rename_original_to_wwise", "template_replace", "tidy_original_folders",
+    },
+    "project": {
+        "get_originals_folder", "get_project_info", "get_project_path",
+    },
+    "command": {
+        "begin_undo_group", "bring_wwise_to_foreground", "close_client", "end_undo_group",
+        "execute_ui_command", "get_selected_objects", "play_sound", "redo", "save_project",
+        "reconnect_wwise", "select_objects_in_wwise", "stop_sound", "undo",
+    },
+    "stats": {
+        "media_duplicate_stats", "media_size_stats", "random_container_stats", "wem_format_stats",
+    },
+    "profiler": {
+        "connect_remote_profiler", "disconnect_remote_profiler", "export_profiler_snapshot",
+        "get_available_consoles", "get_profiler_busses", "get_profiler_cursor_time",
+        "get_profiler_game_objects", "get_profiler_rtpcs", "get_profiler_voice_contributions",
+        "get_profiler_voices", "get_remote_connection_status", "start_profiler_capture",
+        "stop_profiler_capture",
+    },
+    "auto_compression": {
+        "auto_compression_apply", "auto_compression_plan",
+    },
+    "import_export": {
+        "export_object_list", "import_object_list",
+    },
 }
 
 _active_groups: set[str] = set()
 
 
 def _assign_default_groups() -> None:
-    # 注册阶段显式指定过 group 的工具保持原样；其余按名字归入专业分组
+    # 工具按「要操作的对象类型」统一分组（注册阶段写的 group 被这里覆盖，保证分组表是唯一来源）
     for group, names in _TOOL_GROUP_NAMES.items():
         for name in names:
             spec = _TOOLS.get(name)
-            if spec is not None and spec.group == "core":
+            if spec is not None:
                 _TOOLS[name] = replace(spec, group=group)
 
 
@@ -467,18 +550,108 @@ def _handler_load_tools(args: dict) -> dict:
         return {"error": f"未知分组「{group}」，可用值：{'/'.join(_TOOL_GROUP_DESCRIPTIONS)}"}
     _active_groups.add(group)
     tools = sorted(spec.name for spec in _TOOLS.values() if spec.group == group)
-    return {
+    result = {
         "group": group,
         "activated": True,
         "tools": tools,
         "loaded_groups": sorted(_active_groups),
         "hint": "这些工具从下一轮对话开始可以调用；不确定参数时用 get_tool_schema / get_tool_examples",
     }
+    # 同名专题技能随分组加载一起返回（如 search / property / event）
+    try:
+        from libraries import skill_library
+        related = skill_library.get_skill(group)
+        if related:
+            skill_library.activate(related["name"])
+            result["skill"] = {"name": related["name"], "description": related["description"],
+                               "content": related["content"]}
+            result["hint"] = result["hint"] + "；已同时返回同名技能「" + related["name"] + "」的正文，按它组织 toolchain"
+    except Exception:
+        pass
+    return result
+
+
+def _handler_match_skills(args: dict) -> dict:
+    from libraries import skill_library
+    query = str(args.get("query") or "").strip()
+    try:
+        limit = int(args.get("limit") or 3)
+    except (TypeError, ValueError):
+        limit = 3
+    limit = max(1, min(limit, 10))
+    names = skill_library.match_skills(query, limit=limit)
+    entries = {s["name"]: s for s in skill_library.load_skills()}
+    matched = [{"name": n, "description": entries[n]["description"]} for n in names if n in entries]
+    return {"query": query, "count": len(matched), "skills": matched,
+            "hint": "用 load_skill(name=...) 取技能全文，再按技能说明组织 toolchain（也可以 list_skills 看全部）"}
+
+
+def _handler_list_skills(args: dict) -> dict:
+    from libraries import skill_library
+    entries = skill_library.load_skills()
+    return {"count": len(entries),
+            "skills": [{"name": e["name"], "description": e["description"], "keywords": e["keywords"]} for e in entries]}
+
+
+def _handler_load_skill(args: dict) -> dict:
+    from libraries import skill_library
+    name = str(args.get("name") or "").strip()
+    entry = skill_library.get_skill(name)
+    if entry is None:
+        return {"error": f"未知技能「{name}」", "available": [s["name"] for s in skill_library.load_skills()]}
+    skill_library.activate(entry["name"])
+    return {"name": entry["name"], "description": entry["description"], "content": entry["content"],
+            "note": "技能正文已返回，并已加入本轮请求的技能上下文"}
+
+
+register_tool(
+    "list_skills",
+    "列出 skills/ 目录下的 AI 技能文档（name / description / keywords）。用户提问命中关键词时会自动加载对应技能；"
+    "没命中但你觉得需要时，先 list_skills 看有哪些，再 load_skill(name) 取全文。",
+    {"type": "object", "properties": {}, "required": []},
+    _handler_list_skills,
+    needs_waapi=False,
+)
+
+
+register_tool(
+    "load_skill",
+    "按 name 加载 skills/<name>/SKILL.md 的全文（如 waql / search / property / event / recipes / tool-map / compat）："
+    "WAQL 速查、查找类操作、属性名、Event 是否播放、常见 toolchain 模板、工具速查表、Wwise 2025+ 兼容等专题知识。"
+    "这些技能会按用户提问关键词自动加载；本工具用于没自动命中时手工补查。",
+    {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "description": "技能名，如 waql；先用 list_skills 看全部名字"},
+        },
+        "required": ["name"],
+    },
+    _handler_load_skill,
+    needs_waapi=False,
+)
+
+
+register_tool(
+    "match_skills",
+    "按一段用户需求文本（用户原话）匹配相关的 AI 专题技能（waql / search / property / event / recipes / tool-map / compat）。"
+    "外部 MCP 客户端：先 get_guidelines，再调用本工具传入用户需求，拿到命中的技能名后用 load_skill(name) 取全文，"
+    "按技能里的说明组织 toolchain（软件内 AI 助手会自动做这一步）。",
+    {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "用户需求原文（关键词路由就跟它匹配）"},
+            "limit": {"type": "integer", "description": "最多返回几个命中技能，默认 3"},
+        },
+        "required": ["query"],
+    },
+    _handler_match_skills,
+    needs_waapi=False,
+)
 
 
 register_tool(
     "list_tool_groups",
-    "列出可用的工具分组（core 之外的 SoundBank / 本地化 / RTPC 效果 / 源文件 / 高级脚本等）及各组工具名。当前已加载的分组会标记 loaded。找不到需要的工具时先调它，再用 load_tools 加载对应分组。",
+    "列出可用的工具分组（按要操作的对象类型：reference（上下级/引用关系）/ property（属性/备注/启用/颜色）/ manipulation（创建/移动/复制/改名/删除）/ search（查找对象）/ command（界面命令/撤销/UI）/ event / container / audio_source / localization（语言/本地化）/ mixing / rtpc / soundbank / convention（工程规范）/ project / stats / profiler / auto_compression / work_unit / import_export / advanced 等）及各组工具名。当前已加载的分组会标记 loaded。找不到需要的工具时先调它，再用 load_tools 加载对应分组。",
     {"type": "object", "properties": {}, "required": []},
     _handler_list_tool_groups,
     needs_waapi=False,
@@ -487,15 +660,43 @@ register_tool(
 
 register_tool(
     "load_tools",
-    "按需加载一个工具分组，使该组工具从下一轮对话起出现在可用工具列表里（减少每轮工具 schema 的上下文占用）。先用 list_tool_groups 查看分组与工具名。",
+    "按要操作的对象类型按需加载一个工具分组（如要对 Event 操作 → group=event，会拿到 get_event_targets 等；查上下级/引用关系 → group=reference；查/改属性、备注、启用、颜色 → group=property；创建/移动/复制/改名/删除对象 → group=manipulation；查找对象 → group=search；语言/本地化 → group=localization），使该组工具从下一轮对话起出现在可用工具列表里（减少每轮工具 schema 的上下文占用）。先用 list_tool_groups 查看分组与工具名。",
     {
         "type": "object",
         "properties": {
-            "group": {"type": "string", "description": "分组名，如 soundbank / localization / rtpc_effects / source_files / auto_compression / advanced"},
+            "group": {"type": "string", "description": "分组名（按要操作的对象类型），如 reference（上下级/引用关系）/ property（属性/备注/启用/颜色）/ manipulation（创建/移动/复制/改名/删除）/ search（查找对象）/ command（界面命令/撤销/UI）/ event / container / audio_source / localization（语言/本地化）/ mixing / rtpc / soundbank / convention（工程规范）/ project / profiler / stats / auto_compression"},
         },
         "required": ["group"],
     },
     _handler_load_tools,
+    needs_waapi=False,
+)
+
+
+def _tool_reconnect_wwise(args: dict) -> dict:
+    from waapi import CannotConnectToWaapiException
+    from libraries.waapi_client import WAAPIClient
+
+    client = WAAPIClient.get_existing()
+    try:
+        if client is None:
+            WAAPIClient()
+        else:
+            client.reconnect()
+    except CannotConnectToWaapiException as exc:
+        return {"connected": False, "project_path": "", "error": f"无法重新连接 Wwise：{exc}"}
+    return {"connected": True, "project_path": project_utils.get_project_path()}
+
+
+register_tool(
+    name="reconnect_wwise",
+    description=(
+        "丢弃当前 Wwise WAAPI 连接并重新连接，同时清空工程路径缓存；"
+        "Wwise 关闭或切换工程后无需重启 MCP 进程，调用后读取的是当前打开的工程。"
+    ),
+    handler=_tool_reconnect_wwise,
+    parameters={"type": "object", "properties": {}, "required": []},
+    group="command",
     needs_waapi=False,
 )
 
@@ -605,17 +806,25 @@ def _handler_get_audio_sources(args: dict) -> dict:
             errors.append(f"{object_id}: {e}")
         if limit is not None and len(entries) >= limit:
             break
-    source_paths = _audio_source_paths_by_id(list({source.id: source for _, source in entries}.values()))
-    items = [
-        {
+    source_objs = list({source.id: source for _, source in entries}.values())
+    source_paths = _audio_source_paths_by_id(source_objs)
+    languages = localization_utils.get_sound_languages(source_objs)
+    relative_path = bool(args.get("relative_path"))
+    language_filter = str(args.get("language") or "").strip()
+    items = []
+    for obj, source in entries:
+        language = languages.get(source.id, "")
+        if language_filter and language != language_filter:
+            continue
+        items.append({
             "parent": obj.name,
             "id": source.id,
             "name": source.name,
             "path": source.path,
-            "file_path": source_paths.get(source.id, ""),
-        }
-        for obj, source in entries
-    ]
+            "language": language,
+            "file_path": (path_utils.trim_after(source_paths.get(source.id, ""), "Originals\\")
+                          if relative_path else source_paths.get(source.id, "")),
+        })
     return {
         "count": len(items),
         "truncated": limit is not None and len(items) >= limit,
@@ -624,61 +833,6 @@ def _handler_get_audio_sources(args: dict) -> dict:
     }
 
 
-def _handler_calculate_audio_source_size(args: dict) -> dict:
-    # 递归枚举每个对象下的 AudioFileSource，按磁盘 wav 实际大小统计（文件按路径去重）
-    ids = _require_object_ids(args)[:SIZE_STAT_OBJECT_LIMIT]
-    seen_paths = set()
-    missing = []
-    total_bytes = 0
-    per_object = []
-    object_entries = []
-    for object_id in ids:
-        try:
-            obj = WwiseObject.from_id(object_id)
-            object_entries.append((obj, _audio_sources_of(obj), None))
-        except Exception as e:
-            object_entries.append((object_id, [], str(e)))
-
-    sources_by_id = {
-        source.id: source
-        for _obj, sources, error in object_entries
-        if error is None
-        for source in sources
-    }
-    source_paths = _audio_source_paths_by_id(list(sources_by_id.values()))
-    for obj, sources, error in object_entries:
-        if error is not None:
-            per_object.append({"object": obj, "error": error})
-            continue
-        size_bytes = 0
-        file_count = 0
-        try:
-            for source in sources:
-                path = source_paths.get(source.id, "")
-                if not path or path in seen_paths:
-                    continue
-                seen_paths.add(path)
-                if os.path.exists(path):
-                    try:
-                        size_bytes += os.path.getsize(path)
-                        file_count += 1
-                    except OSError as e:
-                        missing.append(f"{path}（{e}）")
-                else:
-                    missing.append(path)
-            per_object.append({
-                "object": obj.name,
-                "files": file_count,
-                "size_mb": round(size_bytes / 1048576, 3),
-            })
-        except Exception as e:
-            per_object.append({"object": obj.name, "error": str(e)})
-    return {
-        "total_files": len(seen_paths),
-        "total_mb": round(total_bytes / 1048576, 3),
-        "objects": per_object,
-        "missing": {"count": len(missing), "samples": missing[:5]},
-    }
 
 
 def _handler_get_children(args: dict) -> dict:
@@ -1093,10 +1247,6 @@ def _aggregate_chain_values(entries, items, aggregate, value_path, group_by, min
     return result
 
 
-# 脚本执行：仅允许白名单内建与受限模块，带循环/时间预算，进程内 exec（打包环境无需外部 Python）
-SCRIPT_TIMEOUT_DEFAULT = 30.0
-SCRIPT_TICK_BUDGET = 2000000
-SCRIPT_ALLOWED_MODULES = {"json": json, "re": re, "math": math, "statistics": statistics, "time": time}
 # 上层（AI 助手）可注入中止判断，脚本执行期间据此响应“停止”
 _execution_guard: Callable[[], bool] | None = None
 
@@ -1110,176 +1260,28 @@ def set_execution_guard(guard: Callable[[], bool] | None) -> None:
     _execution_guard = guard
 
 
-_SAFE_BUILTIN_NAMES = (
-    "abs", "all", "any", "bool", "dict", "divmod", "enumerate", "filter", "float", "format",
-    "frozenset", "int", "isinstance", "issubclass", "iter", "len", "list", "map", "max", "min",
-    "next", "range", "repr", "reversed", "round", "set", "slice", "sorted", "str", "sum",
-    "tuple", "zip", "callable", "chr", "ord", "hash", "dir", "hasattr", "getattr", "type", "Exception",
-    "ValueError", "TypeError", "KeyError", "IndexError", "AttributeError", "NameError",
-    "ImportError", "RuntimeError", "StopIteration", "ZeroDivisionError", "ArithmeticError",
-    "OverflowError", "OSError", "PermissionError",
-)
 
 
-def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
-    module = SCRIPT_ALLOWED_MODULES.get(name)
-    if module is None:
-        raise ImportError(f"脚本中不允许 import {name}（仅允许 {', '.join(sorted(SCRIPT_ALLOWED_MODULES))}）")
-    return module
 
 
-def _script_modules() -> dict:
-    return {
-        "waapi_utils": waapi_utils,
-        "common_utils": common_utils,
-        "audio_source_utils": audio_source_utils,
-        "soundbank_utils": soundbank_utils,
-        "localization_utils": localization_utils,
-        "event_utils": event_utils,
-        "container_utils": container_utils,
-        "mixing_utils": mixing_utils,
-        "game_sync_utils": game_sync_utils,
-        "project_utils": project_utils,
-        "transport_utils": transport_utils,
-    }
 
 
-def _script_api_names() -> dict:
-    # 名称清单：供模型查看"有哪些函数"，而 tools_api 里放的是真实模块对象
-    names = {
-        name: [fn for fn in dir(module) if not fn.startswith("_")]
-        for name, module in _script_modules().items()
-    }
-    names["WwiseObject"] = ["from_id", "dict_from_id", "id", "name", "type", "path", "children", "parent", "is_valid"]
-    names["WwiseObjectType"] = [member.value for member in WwiseObjectType]
-    names["Logger"] = ["info", "warning", "error", "debug", "query"]
-    return names
 
 
-def _script_namespace(output: list, tick):
-    safe_builtins = {name: getattr(builtins, name) for name in _SAFE_BUILTIN_NAMES}
-    safe_builtins["__import__"] = _safe_import
-
-    def _print(*values, sep=" ", end="\n"):
-        output.append(sep.join(str(value) for value in values) + end)
-
-    api_names = _script_api_names()
-
-    def _help(name=None):
-        if name and name in api_names:
-            _print(f"{name}: {', '.join(api_names[name])}")
-            return
-        for module_name, functions in api_names.items():
-            _print(f"{module_name}: {', '.join(functions)}")
-
-    return {
-        "__builtins__": safe_builtins,
-        "__name__": "__ai_script__",
-        "__budget_tick__": tick,
-        "print": _print,
-        "help": _help,
-        "tools_api": _script_modules(),
-        "api_names": api_names,
-        "Logger": Logger,
-        "WwiseObject": WwiseObject,
-        "WwiseObjectType": WwiseObjectType,
-        "waapi_utils": waapi_utils,
-        "common_utils": common_utils,
-        "audio_source_utils": audio_source_utils,
-        "soundbank_utils": soundbank_utils,
-        "localization_utils": localization_utils,
-        "event_utils": event_utils,
-        "container_utils": container_utils,
-        "mixing_utils": mixing_utils,
-        "game_sync_utils": game_sync_utils,
-        "project_utils": project_utils,
-        "transport_utils": transport_utils,
-    }
 
 
-def _instrument_loops(tree: ast.AST) -> ast.AST:
-    # 在每个循环体首部注入预算检查，避免死循环；不使用 sys.settrace（与 IDE 调试器冲突）
-    def _tick_statement() -> ast.stmt:
-        return ast.Expr(value=ast.Call(func=ast.Name(id="__budget_tick__", ctx=ast.Load()), args=[], keywords=[]))
-
-    class _LoopInstrumenter(ast.NodeTransformer):
-        def visit_While(self, node: ast.While):
-            self.generic_visit(node)
-            node.body.insert(0, _tick_statement())
-            node.orelse.insert(0, _tick_statement())
-            return node
-
-        def visit_For(self, node: ast.For):
-            self.generic_visit(node)
-            node.body.insert(0, _tick_statement())
-            node.orelse.insert(0, _tick_statement())
-            return node
-
-    return _LoopInstrumenter().visit(tree)
 
 
-def _handler_run_wwise_script(args: dict) -> dict:
-    # 执行模型临时编写的 Wwise 脚本（已由 AI 层包在撤销组内）
-    code = str(args.get("code") or "")
-    if not code.strip():
-        return {"error": "缺少 code 参数（要执行的 Python 脚本）"}
-    if args.get("confirmed") is not True:
-        return {"error": "执行脚本属于危险操作：请在用户明确同意后传 confirmed=true"}
-    try:
-        timeout = float(args.get("timeout") or SCRIPT_TIMEOUT_DEFAULT)
-    except (TypeError, ValueError):
-        timeout = SCRIPT_TIMEOUT_DEFAULT
-
-    output: list[str] = []
-    deadline = time.monotonic() + max(timeout, 1.0)
-    state = {"ticks": 0}
-
-    def _tick():
-        state["ticks"] += 1
-        if _execution_guard is not None and _execution_guard():
-            raise ExecutionInterrupted("脚本执行已按用户要求中止")
-        if state["ticks"] > SCRIPT_TICK_BUDGET:
-            raise TimeoutError(f"脚本执行超过循环次数预算（{SCRIPT_TICK_BUDGET}）")
-        if time.monotonic() > deadline:
-            raise TimeoutError(f"脚本执行超过 {timeout:g} 秒")
-
-    namespace = _script_namespace(output, _tick)
-    error = ""
-    try:
-        tree = _instrument_loops(ast.parse(code, mode="exec"))
-        ast.fix_missing_locations(tree)
-        exec(compile(tree, "<ai_script>", "exec"), namespace)
-    except SyntaxError as e:
-        error = f"脚本语法错误：第 {e.lineno} 行 {e.msg}"
-    except ExecutionInterrupted:
-        raise
-    except TimeoutError as e:
-        error = f"{e}"
-    except Exception as e:
-        error = f"{type(e).__name__}: {e}"
-
-    result = namespace.get("result")
-    text = "".join(output)
-    Logger().query(f"AI 脚本执行（{len(code)} 字符）：\n{code}")
-    if text.strip():
-        Logger().query(f"AI 脚本输出：\n{text.rstrip()}")
-    if error:
-        Logger().error(f"AI 脚本执行失败：{error}")
-    return {
-        "ok": not error,
-        "output": text[:4000],
-        "result": None if result is None else repr(result)[:2000],
-        "error": error,
-    }
 
 
-def _handler_get_references(args: dict) -> dict:
+def _handler_get_object_references(args: dict) -> dict:
     # 查询“引用该对象”的对象；Wwise 中 Event 通过 EventAction(Action) 引用目标
     ids = _require_object_ids(args)
     limit = _resolve_limit(args, REF_LIST_LIMIT)
     objects = []
     errors = []
     total = 0
+    include_event_flag = bool(args.get("include_event_flag"))
     for object_id in ids:
         try:
             obj = WwiseObject.from_id(object_id)
@@ -1294,15 +1296,23 @@ def _handler_get_references(args: dict) -> dict:
                     "path": ref.path,
                 })
             total += len(references)
-            objects.append({"object": obj.name, "references": references})
+            entry = {"object": obj.name, "references": references}
+            if include_event_flag:
+                # 原 check_event_references：按工程口径判断是否被 Event 引用（引用中含 EventAction 即算）
+                entry["referenced_by_event"] = event_utils.has_event_reference(obj)
+            objects.append(entry)
         except Exception as e:
             errors.append(f"{object_id}: {e}")
-    return {
+    result = {
         "count": total,
         "truncated": limit is not None and total >= limit,
         "objects": objects,
         "errors": errors,
     }
+    if include_event_flag:
+        result["referenced_by_event_count"] = sum(
+            1 for item in objects if item.get("referenced_by_event"))
+    return result
 
 
 def _compare_property(value, op: str, expected) -> tuple:
@@ -1430,25 +1440,93 @@ def _handler_find_objects_by_property(args: dict) -> dict:
     }
 
 
-def _handler_check_event_references(args: dict) -> dict:
-    # 按工程口径判断“是否被 Event 引用”：引用中含 EventAction(Action) 即视为被 Event 引用
-    ids = _require_object_ids(args)
-    objects = []
-    errors = []
-    for object_id in ids:
-        try:
-            obj = WwiseObject.from_id(object_id)
-            objects.append({
-                "object": obj.name,
-                "referenced_by_event": event_utils.has_event_reference(obj),
-            })
-        except Exception as e:
-            errors.append(f"{object_id}: {e}")
-    return {
-        "objects": objects,
-        "referenced_by_event_count": sum(1 for item in objects if item["referenced_by_event"]),
-        "errors": errors,
-    }
+
+
+def _handler_search_property_schema(args: dict) -> dict:
+    # 离线检索属性名（不访问 Wwise）：数据来自 Wwise 文档生成的 objects/wwise_object_properties.py
+    from difflib import SequenceMatcher
+    from objects.wwise_object_properties import BUILTIN_ACCESSORS, SOURCE_VERSION, TYPE_PROPERTIES
+
+    query = str(args.get("query") or "").strip()
+    type_name = str(args.get("type_name") or "").strip()
+    try:
+        limit = int(args.get("limit") or 30)
+    except (TypeError, ValueError):
+        limit = 30
+    limit = max(1, min(limit, 200))
+
+    def _norm(text: str) -> str:
+        return str(text or "").strip().lstrip("@").replace("_", "").replace(" ", "").lower()
+
+    q = _norm(query)
+    type_key = type_name.lower()
+    pool = set(BUILTIN_ACCESSORS)
+    if type_key:
+        props = TYPE_PROPERTIES.get(type_key)
+        if props is None:
+            return {"error": f"离线 schema 中没有对象类型「{type_name}」。可传 Wwise type 名（如 Sound / RandomSequenceContainer / AudioFileSource / Event），或不传 type_name 在全类型里搜。",
+                    "type_count": len(TYPE_PROPERTIES),
+                    "types_sample": sorted(TYPE_PROPERTIES)[:20]}
+        pool |= set(props)
+    else:
+        for names in TYPE_PROPERTIES.values():
+            pool |= set(names)
+
+    names = sorted(pool)
+    exact = q in pool if q else False
+    if q:
+        scored = []
+        for name in names:
+            if name == q:
+                continue
+            if name.startswith(q) or q in name:
+                score = 90.0
+            else:
+                common = 0
+                while common < min(len(q), len(name)) and q[common] == name[common]:
+                    common += 1
+                score = common * 10.0
+                qb = {q[i:i + 2] for i in range(len(q) - 1)}
+                nb = {name[i:i + 2] for i in range(len(name) - 1)}
+                if qb:
+                    score += 20.0 * len(qb & nb) / len(qb)
+                score += 20.0 * SequenceMatcher(None, q, name).ratio()
+            if score > 0:
+                scored.append((score, name))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        candidates = [{"name": n, "score": round(s, 1)} for s, n in scored[:limit]]
+    else:
+        candidates = [{"name": n} for n in names[:limit]]
+
+    hint = ("name 为小写，Wwise 属性名不区分大小写。exact 非空就直接用 exact；exact 为空时从 candidates 里"
+            "挑一个语义最接近的，只尝试一次；还不行就停止并如实说明做不到，不要换名字反复试。"
+            if q else "未传 query：列出该类型（或全类型）的属性名，按字母序，受 limit 限制。")
+    return {"query": query, "type_name": type_name or None, "schema_version": SOURCE_VERSION,
+            "count": len(candidates), "total": len(names), "exact": exact or None,
+            "candidates": candidates, "hint": hint}
+
+
+register_tool(
+    "search_property_schema",
+    "离线检索 Wwise 属性名（不访问 Wwise）：按 query 模糊搜索 objects/wwise_object_properties.py 的离线 schema，"
+    "可按 type_name 限定对象类型（如 RandomSequenceContainer）。返回 exact（同名精确命中，大小写不敏感）"
+    "和按相似度排序的 candidates 属性名。用户说的属性名和 Wwise 官方名不一样时先用它（如 PlayMode→PlayMechanismStepOrContinuous）；"
+    "没有 exact 时从 candidates 里挑一个最接近的名字只试一次，还不行就放弃并如实说明，不要连续换名字猜。"
+    "query 留空可列出该类型的全部属性名。",
+    {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "用户说的属性名 / 关键词，如 PlayMode、volume、notes；留空=列出全部",
+                      "default": ""},
+            "type_name": {"type": "string",
+                          "description": "可选：对象类型（Wwise type，如 RandomSequenceContainer / Sound / AudioFileSource）；不传=所有类型一起搜"},
+            "limit": {"type": "integer", "description": "最多返回多少个候选，默认 30，最大 200"},
+        },
+        "required": [],
+    },
+    _handler_search_property_schema,
+    group="property",
+)
 
 
 register_tool(
@@ -1484,43 +1562,29 @@ register_tool(
 
 register_tool(
     "get_audio_sources",
-    "列出对象子树下的所有音频源（AudioFileSource，Event 按播放目标展开）及其磁盘源文件路径",
-    _object_ids_parameters("要查询音频源的对象 id"),
+    "列出对象子树下的所有音频源（AudioFileSource，Event 按播放目标展开）及其磁盘源文件路径；relative_path=True 时返回相对 Originals 的路径；可按 language 过滤（替代原 get_wave_path_for_language / get_source_file_path / get_default_audio_source）",
+    {
+        "type": "object",
+        "properties": {
+            "object_ids": {
+                "type": "array",
+                "items": {"type": "string", "description": "Wwise 对象 GUID"},
+                "description": "要查询音频源的对象 id",
+            },
+            "relative_path": {
+                "type": "boolean",
+                "description": "可选：True 时 file_path 返回 Originals 之后的相对路径（替代原 get_all_wave_paths 的 relative_path）",
+            },
+            "language": {
+                "type": "string",
+                "description": "可选：只返回该语言的音频源（如 Chinese / SFX）；不传返回全部。每项自带 language 字段（替代原 get_wave_path_for_language）",
+            },
+        },
+        "required": ["object_ids"],
+    },
     _handler_get_audio_sources,
 )
 
-register_tool(
-    "calculate_audio_source_size",
-    "统计对象子树音频资源的磁盘文件大小：递归收集 AudioFileSource 的源文件路径，按路径去重后求和，返回每个对象与合计的 MB",
-    _object_ids_parameters("要统计音频资源大小的对象 id"),
-    _handler_calculate_audio_source_size,
-    output_schema={
-        "type": "object",
-        "properties": {
-            "total_files": {"type": "integer", "description": "去重后的源文件数"},
-            "total_mb": {"type": "number", "description": "合计 MB"},
-            "objects": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "object": {"type": "string"},
-                        "files": {"type": "integer"},
-                        "size_mb": {"type": "number"},
-                    },
-                },
-            },
-            "missing": {"type": "object", "description": "读不到的路径数量与样例"},
-        },
-    },
-    examples=[
-        {
-            "title": "统计表格对象的音频磁盘占用",
-            "description": "按源 wav 路径去重后求和",
-            "arguments": {"object_ids": ["@table"]},
-        },
-    ],
-)
 
 register_tool(
     "get_children",
@@ -1607,7 +1671,7 @@ register_tool(
         "properties": {
             "tool_name": {
                 "type": "string",
-                "description": "要执行的查询工具名，如 get_descendants_of_type / get_references",
+                "description": "要执行的查询工具名，如 get_descendants_of_type / get_object_references",
             },
             "arguments": {
                 "type": "object",
@@ -1888,226 +1952,37 @@ register_tool(
     ],
 )
 
+
 register_tool(
-    "run_wwise_script",
-    "执行一段临时 Python 脚本处理表格对象（适合复杂组合逻辑：多级遍历、过滤、聚合统计、批量修改）。脚本里可直接使用注入的 waapi_utils / common_utils / audio_source_utils / event_utils / container_utils / soundbank_utils / localization_utils / mixing_utils / game_sync_utils / project_utils / transport_utils 以及 WwiseObject / WwiseObjectType / Logger；禁止 import os/sys/subprocess 等。用 print(...) 输出结果，或把返回值赋给 result。危险操作（会改工程）必须传 confirmed=true，执行会被包在撤销组里",
+    "get_object_references",
+    "查询「引用该对象」的所有对象（含类型）。用户问「被谁引用 / 谁在用 / 被 Event、SoundBank 引用吗」时用；注意 Wwise 中 Event 是通过 EventAction(Action) 引用目标的。支持批量 object_ids。",
     {
         "type": "object",
         "properties": {
-            "code": {"type": "string", "description": "要执行的 Python 脚本"},
-            "confirmed": {
-                "type": "boolean",
-                "description": "用户已明确同意执行脚本时传 true；否则拒绝执行",
-            },
-            "timeout": {"type": "integer", "description": "执行时间上限（秒），默认 30"},
-        },
-        "required": ["code", "confirmed"],
-    },
-    _handler_run_wwise_script,
-    mutating=True,
-)
-
-register_tool(
-    "get_references",
-    "查询「引用该对象」的所有对象（含类型）。用户问「被谁引用 / 谁在用 / 被 Event、SoundBank 引用吗」时用；注意 Wwise 中 Event 是通过 EventAction(Action) 引用目标的",
-    _object_ids_parameters("要查询引用的对象 id"),
-    _handler_get_references,
-)
-
-register_tool(
-    "check_event_references",
-    "按工程口径统计对象是否被 Event 引用（引用列表含 EventAction/Action 即算），返回每个对象结果与合计数量",
-    _object_ids_parameters("要检查的对象 id"),
-    _handler_check_event_references,
-)
-
-WORK_UNIT_SOURCE_LIMIT_DEFAULT = 200
-WORK_UNIT_MAX_FILES = 3000
-
-
-def _handler_read_work_unit(args: dict) -> dict:
-    # 离线解析 .wwu / 工程目录，不连接 Wwise
-    raw_path = str(args.get("path") or "").strip()
-    if not raw_path:
-        return {"error": "缺少 path 参数（.wwu 文件或工程根目录）"}
-    path = Path(raw_path).expanduser()
-    if not path.exists():
-        return {"error": f"路径不存在：{path}"}
-    if path.is_file():
-        if path.suffix.lower() != ".wwu":
-            return {"error": f"不是 .wwu 文件：{path}"}
-        files = [path]
-        mode = "file"
-    else:
-        files = work_unit_parse_utils.find_work_unit_files(path)
-        mode = "project"
-        if not files:
-            # 不是工程根目录时，允许直接传任意子目录，递归找 .wwu
-            files = sorted(path.rglob("*.wwu"))
-            mode = "directory"
-    if not files:
-        return {
-            "error": f"在 {path} 下没有找到 .wwu 文件（可传工程根目录、任意子目录或单个 .wwu 文件）",
-            "path": str(path),
-            "mode": mode,
-        }
-    if len(files) > WORK_UNIT_MAX_FILES:
-        return {
-            "error": (
-                f"目录下 .wwu 文件过多（{len(files)} 个，上限 {WORK_UNIT_MAX_FILES}）；"
-                "请改传更具体的子目录或单个 .wwu 文件"
-            ),
-            "path": str(path),
-            "mode": mode,
-            "file_count": len(files),
-        }
-
-    index = work_unit_parse_utils.build_work_unit_index_for_files(files)
-    platform = str(args.get("platform") or "").strip()
-    include_sources = args.get("include_sources", True) is not False
-    try:
-        limit = int(args.get("limit", WORK_UNIT_SOURCE_LIMIT_DEFAULT))
-    except (TypeError, ValueError):
-        limit = WORK_UNIT_SOURCE_LIMIT_DEFAULT
-
-    all_sources = index.audio_sources
-    platforms = sorted({
-        name for record in all_sources for name in record.media_ids_by_platform if name
-    })
-    selected = all_sources if limit <= 0 else all_sources[:limit]
-    sources = []
-    if include_sources:
-        for record in selected:
-            conversion, conversion_id = index.effective_conversion_pair(record.owner_id)
-            edit = record.edit
-            sources.append({
-                "owner_id": record.owner_id,
-                "path": index.path_of(record.owner_id),
-                "media_id": work_unit_parse_utils.media_id_for_platform(
-                    record.media_ids_by_platform, platform
-                ),
-                "media_ids_by_platform": dict(record.media_ids_by_platform),
-                "conversion": conversion,
-                "conversion_id": conversion_id,
-                "looping": index.effective_looping(record.owner_id),
-                "render": index.effective_render_signature(record.owner_id),
-                "edit": {
-                    "is_default": edit.is_default,
-                    "description": edit.describe(),
-                    "trim_begin": edit.trim_begin,
-                    "trim_end": edit.trim_end,
-                    "loop_begin": edit.loop_begin,
-                    "loop_end": edit.loop_end,
-                    "override_wav_loop": edit.override_wav_loop,
-                    "fade_in": edit.fade_in,
-                    "fade_out": edit.fade_out,
-                },
-            })
-
-    result = {
-        "path": str(path),
-        "mode": mode,
-        "file_count": len(files),
-        "object_count": index.object_count,
-        "audio_source_count": len(all_sources),
-        "platforms": platforms,
-        "edited_source_count": sum(1 for record in all_sources if not record.edit.is_default),
-        "looping_source_count": sum(
-            1 for record in all_sources if index.effective_looping(record.owner_id)
-        ),
-        "render_effect_source_count": sum(
-            1 for record in all_sources if index.effective_render_signature(record.owner_id)
-        ),
-        "sources_returned": len(sources),
-        "truncated": include_sources and limit > 0 and len(all_sources) > limit,
-        "sources": sources,
-    }
-    if mode == "file" and index.object_count == 0:
-        result["hint"] = "文件解析后没有发现目标对象，确认它是否为 Wwise Work Unit（.wwu）文件"
-    return result
-
-
-register_tool(
-    "read_work_unit",
-    "离线读取 Wwise Work Unit / 工程文件（不连接 Wwise，也不调用 WAAPI）：可传单个 .wwu 文件、工程根目录或任意子目录，解析对象层级、AudioFileSource 媒体 ID（按平台）、有效 Conversion / 循环 / Render 效果，以及 Trim/Loop/Fade 编辑设置。适合在 Wwise 未打开或 MCP 只想分析磁盘文件时使用。整工程扫描较慢（约 1000 个 .wwu / 1 分钟），建议优先传具体子目录或文件。",
-    {
-        "type": "object",
-        "properties": {
-            "path": {
-                "type": "string",
-                "description": "单个 .wwu 文件、工程根目录，或任意子目录（递归查找 .wwu）",
-            },
-            "platform": {
-                "type": "string",
-                "description": "可选：平台名（如 Windows），用于计算 media_id；省略则只返回 media_ids_by_platform",
-            },
-            "include_sources": {
-                "type": "boolean",
-                "default": True,
-                "description": "是否返回逐条 AudioFileSource 明细；只要汇总时传 false",
+            "object_ids": {
+                "type": "array",
+                "items": {"type": "string", "description": "Wwise 对象 GUID"},
+                "description": "要查询引用的对象 id（可多个）",
             },
             "limit": {
                 "type": "integer",
-                "default": WORK_UNIT_SOURCE_LIMIT_DEFAULT,
-                "description": f"最多返回多少条音频源明细，默认 {WORK_UNIT_SOURCE_LIMIT_DEFAULT}；0 表示不限量",
+                "description": "每个对象最多返回多少条引用（默认 500；0 表示不限）",
+            },
+            "include_event_flag": {
+                "type": "boolean",
+                "description": "可选：True 时每个对象多一个 referenced_by_event（是否被 Event 引用，按工程口径），并返回 referenced_by_event_count（替代原 check_event_references）",
             },
         },
-        "required": ["path"],
+        "required": ["object_ids"],
     },
-    _handler_read_work_unit,
-    group="work_unit",
-    needs_waapi=False,
-    output_schema={
-        "type": "object",
-        "properties": {
-            "path": {"type": "string"},
-            "mode": {"type": "string", "enum": ["file", "project"]},
-            "file_count": {"type": "integer"},
-            "object_count": {"type": "integer"},
-            "audio_source_count": {"type": "integer"},
-            "platforms": {"type": "array", "items": {"type": "string"}},
-            "edited_source_count": {"type": "integer"},
-            "looping_source_count": {"type": "integer"},
-            "render_effect_source_count": {"type": "integer"},
-            "sources_returned": {"type": "integer"},
-            "truncated": {"type": "boolean"},
-            "sources": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "owner_id": {"type": "string"},
-                        "path": {"type": "string"},
-                        "media_id": {"type": "string"},
-                        "media_ids_by_platform": {"type": "object"},
-                        "conversion": {"type": "string"},
-                        "conversion_id": {"type": "string"},
-                        "looping": {"type": "boolean"},
-                        "render": {"type": "string"},
-                        "edit": {"type": "object"},
-                    },
-                },
-            },
-        },
-    },
-    examples=[
-        {
-            "title": "读取工程里的全部 WWU",
-            "description": "传工程根目录，汇总对象与音频源数量",
-            "arguments": {"path": "S:/MyWwiseProject", "include_sources": False},
-        },
-        {
-            "title": "读取单个 Work Unit",
-            "description": "只看一个 .wwu 的音频源与有效设置",
-            "arguments": {"path": "S:/MyWwiseProject/Containers/Default Work Unit.wwu", "limit": 50},
-        },
-        {
-            "title": "只扫描某个子树",
-            "description": "传子目录，避免整工程扫描过慢",
-            "arguments": {"path": "S:/MyWwiseProject/Actor-Mixer Hierarchy/Characters", "limit": 100},
-        },
-    ],
+    _handler_get_object_references,
 )
+
+
+
+
+
+
 
 
 # —— 通用 WAQL 查询（只读逃生口）——
@@ -2127,7 +2002,9 @@ def _handler_waql_query(args: dict) -> dict:
         limit = int(args.get("limit", WAQL_RESULT_LIMIT_DEFAULT))
     except (TypeError, ValueError):
         limit = WAQL_RESULT_LIMIT_DEFAULT
-    items = waapi_utils.query_waql(waql, return_fields)
+    platform = str(args.get("platform") or "").strip() or None
+    language = str(args.get("language") or "").strip() or None
+    items = waapi_utils.query_waql(waql, return_fields, platform=platform, language=language)
     total = len(items)
     if limit > 0:
         items = items[:limit]
@@ -2141,7 +2018,7 @@ def _handler_waql_query(args: dict) -> dict:
 
 register_tool(
     "waql_query",
-    "执行只读 WAQL 查询（Wwise Authoring Query Language），适合现有工具覆盖不了的任意筛选/遍历/投影，等价于 ak.wwise.core.object.get + waql。示例：`from type Sound where @Volume < 0 orderby name take 50`、`from object \"{GUID}\" select descendants where type = \"MusicTrack\"`、`from type Event select children select target`。能力：from type/object/search/project；where（= != < > : 正则 /re/、and/or、!()）；select children/descendants/ancestors/parent/referencesTo；orderby/distinct/skip/take；列表函数 count()/any()/all()/first()/last()/at(N)/where()。注意：WAQL 没有算术运算；字符串用双引号；`from type` 走索引，比 `where type = ...` 快；访问原始值用 @PropertyName（不带 @ 会按 override 解析）。",
+    "执行只读 WAQL 查询（Wwise Authoring Query Language），等价于 ak.wwise.core.object.get(waql=...)，WAQL 字符串直接交给 Wwise 解析。示例：`from type Sound where @Volume < 0 orderby name take 50`、`from object \"{GUID}\" select descendants where type = \"MusicTrack\"`、`from type Event select children select target`、`from type RandomSequenceContainer, SwitchContainer`、`from project where @Notes != \"\"`（省略 from 或 from project = 整个工程所有对象）。源：from type（可多类型）/ from object（路径/GUID/Event:Name）/ from search \"词\" / from query \"查询编辑器查询\" / from project / 省略 from；变换（逗号分隔可链式多个）：where（= != < <= > >=、: 词匹配支持 * 通配、= /正则/、and/or/!()）、select（this / parent / children / descendants / ancestors / referencesTo / owner / @属性 等）、orderby … [reverse]、distinct、skip N、take N；列表函数：count()/any()/all()/first()/last()/take(N)/skip(N)/at(N)/where(cond)，可点号串联。属性：@Prop=原始值、Prop=有效值（考虑 override）、@@Prop 用于与内置访问器重名的属性；大小写不敏感。注意：WAQL 没有算术运算；字符串用双引号；from type 走索引，比 where type = ... 快；distinct 会改变顺序。return_fields 通过 options.return 发送（会额外带上 id/name/type/path）；platform/language 对应 options.platform/options.language。注意：这是后端纯数据查询，不会填表；GUI AI 助手要查 WAQL 并把结果显示到主表格请用 gui_waql_query（高级查找窗口的 WAQL 入口）。",
     {
         "type": "object",
         "properties": {
@@ -2157,6 +2034,14 @@ register_tool(
             "limit": {
                 "type": "integer",
                 "description": f"最多返回多少条，默认 {WAQL_RESULT_LIMIT_DEFAULT}；0 表示不限量",
+            },
+            "platform": {
+                "type": "string",
+                "description": "可选：平台（GUID 或名称）；对应官方 options.platform，省略=当前平台",
+            },
+            "language": {
+                "type": "string",
+                "description": "可选：语言（GUID 或名称）；对应官方 options.language，省略=不限语言",
             },
         },
         "required": ["waql"],
@@ -2277,8 +2162,37 @@ def _auto_compression_conversion_names(analysis: dict) -> dict:
     return names
 
 
+def _auto_compression_plan_item(plan, analysis: dict, include_sources: bool) -> dict:
+    # 单个 plan 的对外结构；include_sources=True 时附每个源文件的时长与分档（对应自动转码明细窗口）
+    item = {
+        "id": plan.target.id,
+        "name": plan.target.name,
+        "type": plan.target.type.value,
+        "path": plan.target.path,
+        "category": plan.effective_category,
+        "counts": plan.counts_by_category,
+    }
+    if not include_sources:
+        return item
+    from libraries.utils.wwise import compression_utils as _cu
+    rows = _cu.describe_target_sources(
+        plan.target, analysis.get("audio_sources") or [],
+        analysis.get("duration_by_source_id") or {},
+        analysis["short_threshold"], analysis["long_threshold"],
+    )
+    display = {_cu.SHORT_CATEGORY: "短音效", _cu.MEDIUM_CATEGORY: "中音效", _cu.LONG_CATEGORY: "长音效", None: "-"}
+    item["sources"] = [
+        {"id": source.id, "name": source.name, "path": source.path,
+         "duration": duration, "category": category, "category_text": display.get(category, "-")}
+        for source, duration, category in rows
+    ]
+    item["source_count"] = len(item["sources"])
+    return item
+
+
 def _handler_auto_compression_plan(args: dict) -> dict:
     # 只分析不修改：给出各档数量与需要打开 OverrideConversion 的节点
+    include_sources = bool(args.get("include_sources"))
     analysis = _auto_compression_analysis(args)
     if analysis.get("error"):
         return analysis
@@ -2294,14 +2208,7 @@ def _handler_auto_compression_plan(args: dict) -> dict:
         "source_count": analysis["source_count"],
         "override_count": len(override_plans),
         "plans": [
-            {
-                "id": plan.target.id,
-                "name": plan.target.name,
-                "type": plan.target.type.value,
-                "path": plan.target.path,
-                "category": plan.effective_category,
-                "counts": plan.counts_by_category,
-            }
+            _auto_compression_plan_item(plan, analysis, include_sources)
             for plan in override_plans[:AUTO_COMPRESSION_PLAN_LIMIT]
         ],
         "truncated": len(override_plans) > AUTO_COMPRESSION_PLAN_LIMIT,
@@ -2364,6 +2271,10 @@ register_tool(
             "default_conversion_id": {
                 "type": "string",
                 "description": "默认档（中音效）使用的 Conversion 对象 GUID；省略则用「自动转码设置」里保存的默认档",
+            },
+            "include_sources": {
+                "type": "boolean",
+                "description": "可选，默认 false：为 true 时每个 plan 额外带 sources —— 该节点下每个音频源的 id/name/path、duration 与分档 category（对应「自动转码明细」窗口）",
             },
         },
         "required": ["object_ids"],
@@ -2470,7 +2381,7 @@ register_tool(
 )
 
 
-def _tool_get_available_consoles() -> dict:
+def _tool_get_available_consoles(args: dict) -> dict:
     consoles = profiler_utils.get_available_consoles()
     return {"consoles": consoles, "count": len(consoles)}
 
@@ -2484,7 +2395,7 @@ register_tool(
 )
 
 
-def _tool_get_remote_connection_status() -> dict:
+def _tool_get_remote_connection_status(args: dict) -> dict:
     return profiler_utils.get_remote_connection_status()
 
 
@@ -2497,19 +2408,20 @@ register_tool(
 )
 
 
-def _tool_connect_remote_profiler(
-    host: str,
-    command_port: int | None = None,
-    notification_port: int | None = None,
-    app_name: str | None = None,
-) -> dict:
+def _tool_connect_remote_profiler(args: dict) -> dict:
+    host = str(args.get("host") or "")
     ok = profiler_utils.connect_remote(
         host=host,
-        command_port=command_port,
-        notification_port=notification_port,
-        app_name=app_name,
+        command_port=args.get("command_port"),
+        notification_port=args.get("notification_port"),
+        app_name=args.get("app_name"),
     )
-    return {"connected": ok, "host": host}
+    status = profiler_utils.get_remote_connection_status() if ok else {}
+    return {
+        "connected": bool(status.get("isConnected")),
+        "host": host,
+        "status": status.get("status", ""),
+    }
 
 
 register_tool(
@@ -2530,7 +2442,7 @@ register_tool(
 )
 
 
-def _tool_disconnect_remote_profiler() -> dict:
+def _tool_disconnect_remote_profiler(args: dict) -> dict:
     return {"disconnected": profiler_utils.disconnect_remote()}
 
 
@@ -2543,7 +2455,7 @@ register_tool(
 )
 
 
-def _tool_start_profiler_capture() -> dict:
+def _tool_start_profiler_capture(args: dict) -> dict:
     return {"started": profiler_utils.start_profiler_capture()}
 
 
@@ -2556,7 +2468,7 @@ register_tool(
 )
 
 
-def _tool_stop_profiler_capture() -> dict:
+def _tool_stop_profiler_capture(args: dict) -> dict:
     return {"stopped": profiler_utils.stop_profiler_capture()}
 
 
@@ -2569,7 +2481,8 @@ register_tool(
 )
 
 
-def _tool_get_profiler_cursor_time(cursor: str = "capture") -> dict:
+def _tool_get_profiler_cursor_time(args: dict) -> dict:
+    cursor = str(args.get("cursor") or "capture")
     return {"cursor": cursor, "time_ms": profiler_utils.get_profiler_cursor_time(cursor)}
 
 
@@ -2591,11 +2504,15 @@ register_tool(
 )
 
 
-def _tool_get_profiler_voices(time: str | int = "capture", fields: list[str] | None = None,
-                              name: str | None = None, pipeline_id: int | None = None,
-                              game_object_id: int | None = None, object_guid: str | None = None) -> dict:
+def _tool_get_profiler_voices(args: dict) -> dict:
     voices = profiler_utils.get_profiler_voices(
-        time, fields, name, pipeline_id, game_object_id, object_guid)
+        args.get("time", "capture"),
+        args.get("fields"),
+        args.get("name"),
+        args.get("pipeline_id"),
+        args.get("game_object_id"),
+        args.get("object_guid"),
+    )
     return {"voices": voices, "count": len(voices)}
 
 
@@ -2637,9 +2554,11 @@ register_tool(
 )
 
 
-def _tool_get_profiler_voice_contributions(voice_pipeline_id: int | list[int],
-                                           time: str | int = "capture") -> dict:
-    return profiler_utils.get_profiler_voice_contributions(voice_pipeline_id, time)
+def _tool_get_profiler_voice_contributions(args: dict) -> dict:
+    return profiler_utils.get_profiler_voice_contributions(
+        args["voice_pipeline_id"],
+        args.get("time", "capture"),
+    )
 
 
 register_tool(
@@ -2665,9 +2584,12 @@ register_tool(
 )
 
 
-def _tool_get_profiler_busses(time: str | int = "capture", fields: list[str] | None = None,
-                              name: str | None = None) -> dict:
-    busses = profiler_utils.get_profiler_busses(time, fields, name)
+def _tool_get_profiler_busses(args: dict) -> dict:
+    busses = profiler_utils.get_profiler_busses(
+        args.get("time", "capture"),
+        args.get("fields"),
+        args.get("name"),
+    )
     return {"busses": busses, "count": len(busses)}
 
 
@@ -2697,8 +2619,11 @@ register_tool(
 )
 
 
-def _tool_get_profiler_game_objects(time: str | int = "capture", name: str | None = None) -> dict:
-    game_objects = profiler_utils.get_profiler_game_objects(time, name)
+def _tool_get_profiler_game_objects(args: dict) -> dict:
+    game_objects = profiler_utils.get_profiler_game_objects(
+        args.get("time", "capture"),
+        args.get("name"),
+    )
     return {"game_objects": game_objects, "count": len(game_objects)}
 
 
@@ -2723,41 +2648,16 @@ register_tool(
 )
 
 
-def _tool_find_game_object(name: str, time: str | int = "capture") -> dict:
-    keyword = str(name or "").strip()
-    if not keyword:
-        return {"found": False, "error": "name 不能为空", "game_objects": [], "count": 0}
-    game_objects = profiler_utils.get_profiler_game_objects(time, keyword)
-    return {
-        "found": bool(game_objects),
-        "game_objects": game_objects,
-        "count": len(game_objects),
-        "ids": [row.get("id") for row in game_objects],
-    }
 
 
-register_tool(
-    name="find_game_object",
-    description="根据名字查找 Wwise Profiler 中的 Game Object 及其 ID（名称子串匹配，不区分大小写）",
-    handler=_tool_find_game_object,
-    parameters={
-        "type": "object",
-        "properties": {
-            "name": {"type": "string", "description": "要查找的 Game Object 名称或名称片段"},
-            "time": {
-                "type": ["string", "integer"],
-                "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'",
-            },
-        },
-        "required": ["name"],
-    },
-    group="远程 Profiler",
-)
 
 
-def _tool_get_profiler_rtpcs(time: str | int = "capture", name: str | None = None,
-                             game_object_id: int | None = None) -> dict:
-    rtpcs = profiler_utils.get_profiler_rtpcs(time, name, game_object_id)
+def _tool_get_profiler_rtpcs(args: dict) -> dict:
+    rtpcs = profiler_utils.get_profiler_rtpcs(
+        args.get("time", "capture"),
+        args.get("name"),
+        args.get("game_object_id"),
+    )
     return {"rtpcs": rtpcs, "count": len(rtpcs)}
 
 
@@ -2786,10 +2686,10 @@ register_tool(
 )
 
 
-def _tool_export_profiler_snapshot(time: str = "capture", file_path: str = "") -> dict:
-    # 无 Qt 版本：与 GUI 导出共用 libraries/utils/wwise/profiler_snapshot.py 的数据构建逻辑
-    from libraries.utils.wwise.profiler_snapshot import export_profiler_snapshot
-    return export_profiler_snapshot(time, file_path)
+def _tool_export_profiler_snapshot(args: dict) -> dict:
+    # 无 Qt 版本：与 GUI 导出共用 tools/profiler/profiler_analysis_tool.py 的数据构建逻辑
+    from tools.profiler.profiler_analysis_tool import export_profiler_snapshot
+    return export_profiler_snapshot(args.get("time", "capture"), str(args.get("file_path") or ""))
 
 
 register_tool(
@@ -2816,5 +2716,11 @@ register_tool(
 
 # MCP legacy 工具迁移目录：注册后 AI 助手与 MCP 共用同一份工具定义
 from libraries import wwise_tool_catalog as _wwise_tool_catalog  # noqa: E402, F401
+
+# GUI 独占工具的补齐（统计 / 音频 / 工程 / 命名 / 混音 / 导入导出）：与注册表同源注册
+from libraries import tool_registry_extra as _tool_registry_extra  # noqa: E402, F401
+from libraries import tool_registry_extra_audio as _tool_registry_extra_audio  # noqa: E402, F401
+from libraries import tool_registry_extra_ops as _tool_registry_extra_ops  # noqa: E402, F401
+from libraries import tool_registry_extra_project as _tool_registry_extra_project  # noqa: E402, F401
 
 _assign_default_groups()

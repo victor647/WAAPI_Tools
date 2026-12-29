@@ -18,7 +18,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
     QDialog, QDoubleSpinBox, QHBoxLayout, QHeaderView,
     QLabel, QPushButton, QSizePolicy, QSpacerItem,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+    QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    QWidget)
 
 class Ui_MultiLanguageCompare(object):
     def setupUi(self, MultiLanguageCompare):
@@ -81,6 +82,19 @@ class Ui_MultiLanguageCompare(object):
 
         self.toolsRow.addWidget(self.cbbLoudnessStandard)
 
+        self.lblTargetLoudness = QLabel(MultiLanguageCompare)
+        self.lblTargetLoudness.setObjectName(u"lblTargetLoudness")
+
+        self.toolsRow.addWidget(self.lblTargetLoudness)
+
+        self.spbTargetLoudness = QSpinBox(MultiLanguageCompare)
+        self.spbTargetLoudness.setObjectName(u"spbTargetLoudness")
+        self.spbTargetLoudness.setMinimum(-60)
+        self.spbTargetLoudness.setMaximum(0)
+        self.spbTargetLoudness.setValue(-16)
+
+        self.toolsRow.addWidget(self.spbTargetLoudness)
+
         self.lblTolerance = QLabel(MultiLanguageCompare)
         self.lblTolerance.setObjectName(u"lblTolerance")
 
@@ -127,6 +141,8 @@ class Ui_MultiLanguageCompare(object):
         self.cbbLoudnessStandard.setItemText(0, QCoreApplication.translate("MultiLanguageCompare", u"RMS", None))
         self.cbbLoudnessStandard.setItemText(1, QCoreApplication.translate("MultiLanguageCompare", u"LUFS", None))
 
+        self.lblTargetLoudness.setText(QCoreApplication.translate("MultiLanguageCompare", u"\u76ee\u6807\u54cd\u5ea6", None))
+        self.spbTargetLoudness.setSuffix(QCoreApplication.translate("MultiLanguageCompare", u" dBFS", None))
         self.lblTolerance.setText(QCoreApplication.translate("MultiLanguageCompare", u"\u5bbd\u5bb9\u5ea6", None))
         self.spbTolerance.setSuffix(QCoreApplication.translate("MultiLanguageCompare", u" dB", None))
     # retranslateUi

@@ -171,9 +171,9 @@ class TableContextMenu(QObject):
         waapi_utils.select_objects_in_wwise(objects)
 
     def preview_audio(self, payload: CellPayload):
-        from windows.audio_preview_window import AudioPreviewWindow
+        from windows.audio_preview_dialog import AudioPreviewDialog
 
-        AudioPreviewWindow(
+        AudioPreviewDialog(
             payload.audio_file_path,
             self.__table,
             trim_begin_seconds=payload.trim_begin_seconds,

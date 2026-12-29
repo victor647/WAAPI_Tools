@@ -32,7 +32,7 @@ fastmcp_datas, fastmcp_binaries, fastmcp_hidden = _safe_collect("fastmcp")
 slim_datas, slim_binaries, slim_hidden = _safe_collect("fastmcp_slim")
 
 datas = (
-    [(os.path.join(root, "ai_assistant_prompt.md"), ".")]
+    [(os.path.join(root, "ai_assistant_prompt.md"), "."), (os.path.join(root, "skills"), "skills")]
     + bundle["mcp_datas"]
     + bundle["rich_datas"]
     + bundle["pydantic_datas"]

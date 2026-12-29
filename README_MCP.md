@@ -69,3 +69,17 @@ python package.py
 ## Tools
 
 每个 `libraries/wwise/WAAPI.py` 中的对外接口对应一个 `waapi_*` 工具（见 `waapi_mcp/server.py`）。可先调用 **`waapi_get_client_status`** 确认已与 Wwise 建立连接。
+
+---
+
+## 工具 schema 导出（mcp_tools_schema.json）
+
+仓库根目录的 `mcp_tools_schema.json` 是源文件（用下面命令生成 / 刷新）；`packager/package_mcp.py`
+打包时把它原样复制到 `dist/WaapiMCP/mcp_tools_schema.json`（与 `WaapiMCP.exe` 同级），
+`packager/publish_merged.py` 发布时再复制到目标目录（与 exe 平级）。
+
+内容：每个工具的 `name` / `description` / `parameters`（输入 JSON Schema）/ `output_schema` /
+`group` / `mutating` / `needs_waapi` / `examples` / `reference`，以及顶层 `tool_count`、
+`group_counts`、`software_version`。
+
+    python -m waapi_mcp.schema_export --out mcp_tools_schema.json

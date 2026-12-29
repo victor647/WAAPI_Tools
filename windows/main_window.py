@@ -28,30 +28,30 @@ from table.wwise_object_table_gui import WwiseTableImpl
 from table.wwise_object_table import WwiseTableDisplayMode
 from table.wwise_table_headers import CHECK_BOX_COL, COMMON_HEADERS, DESCRIPTION_COL, ENABLE_COL, \
     TABLE_DISPLAY_MODE_LABELS, PATH_COL
-from windows.audio_silence_trim_window import AudioSilenceTrimWindow as AudioSilenceTrimWindow
-from windows.loudness_adjustment_window import LoudnessAdjustmentWindow as LoudnessAdjustmentWindow
-from windows.multi_language_compare_window import MultiLanguageCompareWindow as MultiLanguageCompareWindow
-from windows.optimize_random_count_window import OptimizeRandomCountWindow as OptimizeRandomCountWindow
-from windows.fill_missing_resources_window import FillMissingResourcesWindow as FillMissingResourcesWindow
-from windows.advanced_filter_window import AdvancedFilterWindow as AdvancedFilterWindow
-from windows.advanced_find_window import AdvancedFindWindow as AdvancedFindWindow
-from windows.sync_trim_window import SyncTrimWindow as SyncTrimWindow
-from windows.table_rename_window import TableRenamer as TableRenamer
-from windows.template_replace_window import TemplateReplacer as TemplateReplacer
-from windows.bank_assignment_window import BankAssignmentMatrix as BankAssignmentMatrix
-from windows.project_validation_window import ProjectValidation as ProjectValidation
-from windows.work_unit_import_window import WorkUnitImporter as WorkUnitImporter
-from windows.project_settings_window import ProjectSettingsWindow as ProjectSettingsWindow
-from windows.media_size_window import MediaSizeWindow as MediaSizeWindow
-from windows.media_duplicate_window import MediaDuplicateWindow as MediaDuplicateWindow
-from windows.event_media_stats_window import EventMediaStatsWindow as EventMediaStatsWindow
-from windows.wem_format_stats_window import WemFormatStatsWindow as WemFormatStatsWindow
-from windows.property_query_window import PropertyQueryWindow as PropertyQueryWindow
-from windows.auto_compression_settings_window import AutoCompressionSettingsWindow as AutoCompressionSettingsWindow
+from tools.audio_source.audio_silence_trim_window import AudioSilenceTrimWindow as AudioSilenceTrimWindow
+from tools.audio_source.loudness_adjustment_window import LoudnessAdjustmentWindow as LoudnessAdjustmentWindow
+from tools.audio_source.multi_language_compare_window import MultiLanguageCompareWindow as MultiLanguageCompareWindow
+from tools.statistics.optimize_random_count_window import OptimizeRandomCountWindow as OptimizeRandomCountWindow
+from tools.audio_source.fill_missing_resources_window import FillMissingResourcesWindow as FillMissingResourcesWindow
+from windows.advanced_filter_dialog import AdvancedFilterDialog as AdvancedFilterDialog
+from windows.advanced_find_dialog import AdvancedFindDialog as AdvancedFindDialog
+from tools.audio_source.sync_trim_window import SyncTrimWindow as SyncTrimWindow
+from tools.naming.table_rename_window import TableRenamer as TableRenamer
+from tools.naming.template_replace_window import TemplateReplacer as TemplateReplacer
+from tools.soundbank.bank_assignment_window import BankAssignmentMatrix as BankAssignmentMatrix
+from tools.project_validation.project_validation_window import ProjectValidation as ProjectValidation
+from tools.project.work_unit_import_window import WorkUnitImporter as WorkUnitImporter
+from windows.project_settings_dialog import ProjectSettingsDialog as ProjectSettingsDialog
+from tools.statistics.media_size_window import MediaSizeWindow as MediaSizeWindow
+from tools.statistics.media_duplicate_window import MediaDuplicateWindow as MediaDuplicateWindow
+from tools.statistics.event_media_stats_window import EventMediaStatsWindow as EventMediaStatsWindow
+from tools.statistics.wem_format_stats_window import WemFormatStatsWindow as WemFormatStatsWindow
+from windows.property_query_dialog import PropertyQueryDialog as PropertyQueryDialog
+from tools.auto_compression.auto_compression_settings_window import AutoCompressionSettingsWindow as AutoCompressionSettingsWindow
 from waapi import CannotConnectToWaapiException
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMainWindow, QMenu, QMessageBox, QTableWidgetItem
 from ui.MainWindow_ui import Ui_MainWindow
-from windows.export_object_list_window import ExportObjectListWindow as ExportObjectListWindow
+from windows.export_object_list_dialog import ExportObjectListDialog as ExportObjectListDialog
 from libraries.utils.wwise import common_utils, audio_source_utils, game_sync_utils, soundbank_utils, \
     localization_utils, project_utils, event_utils, container_utils, migration_utils, waapi_utils, mixing_utils, \
     wwise_compat
@@ -189,6 +189,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     log_line_received = Signal(str)
     # Wwise 关闭工程的回调来自 waapi 的回调线程，必须发信号切回 GUI 线程再更新界面
     wwise_connection_lost = Signal()
+    wwise_connected = Signal()
 
     # 兼容子窗口对 main_window.activeObjects 的读写（与 gv.active_objects 同步）
     @property
@@ -223,6 +224,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self._ai_worker = None
         self._ai_model_worker = None
         self._wwise_close_handler = None
+        self._wwise_connected = False
+        WAAPIClient.add_on_connected_callback(lambda: self.wwise_connected.emit())
         # 恢复上次保存的高级筛选复选框设置，使视图筛选在启动后立即生效
         advanced_settings = user_config.get_advanced_filter_settings()
         self.cbxCaseSensitive.setChecked(advanced_settings["case_sensitive"])
@@ -328,7 +331,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.btnAiStop.setEnabled(busy)
         self.ledAiPrompt.setPlaceholderText(
             "AI 正在处理中，请稍候…" if busy
-            else "输入指令让 AI 处理表格中的对象，例如：把列表里所有 Sound 改为全小写命名（Enter 发送）"
+            else "输入你的需求，AI会告诉你应该使用哪些工具，如何操作"
         )
 
     # 点击「停止」：请求后台 agent loop 尽快中止
@@ -347,9 +350,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         if not prompt:
             return
         objects = self.get_visible_objects()
-        if not objects:
-            Logger().warning("表格中没有可处理的对象，请先在 Wwise 中选中对象或点击「获取Wwise选中对象」")
-            return
+        # 表格为空也允许发送：AI 可以用 waql_query / find_all_objects_by_type 等全工程查找工具
         model = self.cbbAiModel.currentText().strip()
         if not model:
             Logger().warning("请先选择或输入 AI 模型（输入框左侧的下拉框）")
@@ -391,11 +392,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     # 在主线程执行 AI 请求的界面操作
     def _on_ai_gui_job(self, job):
+        # AI 的 GUI 任务在执行期间允许打开工具窗口（否则 is_busy() 会把它当成「AI 任务正在运行」拦下来）
+        previous = getattr(self, "_ai_gui_job_active", False)
+        self._ai_gui_job_active = True
         try:
             job.result = job.runner(self)
         except Exception as e:
             job.error = e
         finally:
+            self._ai_gui_job_active = previous
             job.event.set()
 
     # AI 请求改动工程：在主线程弹窗，由用户本人决定是否放行（模型无法自行授权）
@@ -440,17 +445,27 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     # AI 打开软件功能窗口（键名见 gui_open_window 工具说明）
     def ai_open_window(self, window_key: str) -> str:
         openers = {
-            "property_query": ("属性查询", self.open_property_query_window),
+            "property_query": ("属性查询", self.open_property_query_dialog),
             "multi_editor": ("多项编辑器", self.open_in_multi_editor),
             "batch_rename": ("批量重命名", self.open_in_batch_rename),
+            "template_replace": ("模板替换", self.open_template_replace_window),
             "table_rename": ("读表重命名", self.open_table_rename_window),
             "audio_silence_trim": ("裁剪静音", self.open_audio_silence_trimmer_window),
+            "sync_trim": ("同步裁剪", self.open_sync_trim_window),
+            "loudness_adjustment": ("响度调整", self.open_loudness_adjustment_window),
+            "multi_language_compare": ("多语言对比", self.open_multi_language_compare_window),
             "auto_compression": ("自动转码设置", self.open_auto_compression_settings_window),
-            "bank_matrix": ("Bank 分配矩阵", self.open_bank_assignment_matrix_window),
+            "media_size": ("媒体资源大小统计", self.open_media_size_window),
+            "media_duplicate": ("媒体查重", self.open_media_duplicate_window),
+            "event_media_stats": ("EventMedia 映射统计", self.open_event_media_stats_window),
+            "wem_format_stats": ("WEM 格式统计", self.open_wem_format_stats_window),
+            "optimize_random_count": ("优化随机数量", self.open_optimize_random_count_window),
+            "bank_matrix": ("Bank分配矩阵", self.open_bank_assignment_matrix_window),
             "project_validation": ("工程检查", self.open_project_validation_window),
             "fill_missing_resources": ("填补缺失资源", self.open_fill_missing_resources_window),
-            "unity_asset": ("Unity Asset 管理", self.open_unity_asset_manager_window),
-            "settings": ("设置", self.open_project_settings_window),
+            "advanced_find": ("高级查找", self.open_advanced_find_dialog),
+            "advanced_filter": ("高级筛选", self.open_advanced_filter_dialog),
+            "settings": ("设置", self.open_project_settings_dialog),
         }
         entry = openers.get(window_key)
         if entry is None:
@@ -562,10 +577,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.cbxTurboMode.toggled.connect(self._on_turbo_mode_toggled)
 
     # 打开工程规范设置窗口
-    def open_project_settings_window(self):
+    def open_project_settings_dialog(self):
         self.open_tool_window(
             "设置",
-            lambda: ProjectSettingsWindow(
+            lambda: ProjectSettingsDialog(
                 on_ai_saved=self._reload_ai_model_from_settings,
                 on_theme_applied=self.apply_app_theme,
             ),
@@ -574,8 +589,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     # 工具窗口统一入口：记录打开/关闭，便于从日志还原用户操作路径
     def open_tool_window(self, name: str, builder: Callable):
-        # 上一个批处理没跑完时不打开新工具窗口，避免两个批处理同时改工程
-        if self.is_busy():
+        # 上一个批处理没跑完时不打开新工具窗口，避免两个批处理同时改工程；
+        # AI 助手自己的 GUI 任务（点窗口里的按钮/打开窗口）要放行
+        if self.is_busy() and not getattr(self, "_ai_gui_job_active", False):
             Logger().warning(self.busy_message(f"打开{name}"))
             return
         Logger().debug(f"打开工具窗口：{name}")
@@ -714,6 +730,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # 日志绑定
         self.log_line_received.connect(self._append_log_line)
         self.wwise_connection_lost.connect(self._on_wwise_connection_lost)
+        self.wwise_connected.connect(self._on_wwise_auto_connected)
         # 日志窗口只保留最近若干行，避免长时间运行后文档无限增长
         self.txeOutputLogs.document().setMaximumBlockCount(self.LOG_WINDOW_MAX_LINES)
         Logger().set_log_window_stream(self.add_log)
@@ -731,14 +748,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.btnFindParent.clicked.connect(self.find_parent)
         self.btnFindChildren.clicked.connect(self.find_children)
         self.btnFindReferences.clicked.connect(self.find_references)
-        self.btnAdvancedFind.clicked.connect(self.open_advanced_find_window)
+        self.btnAdvancedFind.clicked.connect(self.open_advanced_find_dialog)
         self.cbxRecursiveFind.toggled.connect(self._on_find_option_toggled)
         self.cbxKeepSelf.toggled.connect(self._on_find_option_toggled)
         self.cbxCaseSensitive.toggled.connect(self._on_case_sensitive_changed)
         self.cbxOnlyIncludedEnabled.toggled.connect(self._on_only_included_toggled)
         self.cbbFilterType.selectionChanged.connect(self._on_filter_type_changed)
         self.btnApplyFilter.clicked.connect(self.apply_keyword_filter)
-        self.btnAdvancedFilter.clicked.connect(self.open_advanced_filter_window)
+        self.btnAdvancedFilter.clicked.connect(self.open_advanced_filter_dialog)
         self.btnObjectHistoryBack.clicked.connect(self.object_history_back)
         self.tblWwiseObjects.doubleClicked.connect(self.show_object_in_wwise)
         self.btnObjectHistoryForward.clicked.connect(self.object_history_forward)
@@ -748,7 +765,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.actDumpObjectProperties.triggered.connect(self.dump_all_properties)
         self.actDumpObjectNotes.triggered.connect(self.dump_all_notes)
         self.actImportObjectNotes.triggered.connect(self.import_notes)
-        self.actProjectSettings.triggered.connect(self.open_project_settings_window)
+        self.actProjectSettings.triggered.connect(self.open_project_settings_dialog)
         # 编辑菜单
         self.actUndo.triggered.connect(self.undo_last_group)
         self.actRedo.triggered.connect(self.redo_last_group)
@@ -858,7 +875,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.actMediaDuplicate.triggered.connect(self.open_media_duplicate_window)
         self.actEventMediaStats.triggered.connect(self.open_event_media_stats_window)
         self.actWemFormatStats.triggered.connect(self.open_wem_format_stats_window)
-        self.actPropertyQuery.triggered.connect(self.open_property_query_window)
+        self.actPropertyQuery.triggered.connect(self.open_property_query_dialog)
         # GameSync菜单
         self.actCopyRtpcFromSelection.triggered.connect(self.copy_rtpc_from_selection)
         # 导入菜单
@@ -974,12 +991,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     # 检查WAAPI连接状态
     def open_remote_connect_dialog(self):
-        from windows.remote_connect_window import RemoteConnectWindow
-        dialog = RemoteConnectWindow(self)
+        from tools.profiler.remote_connect_dialog import RemoteConnectDialog
+        dialog = RemoteConnectDialog(self)
         dialog.exec()
 
     def open_profiler_analysis_window(self):
-        from windows.profiler_analysis_window import ProfilerAnalysisWindow
+        from tools.profiler.profiler_analysis_window import ProfilerAnalysisWindow
         self.open_tool_window("Profiler分析", lambda: ProfilerAnalysisWindow(self))
 
     def check_wwise_connection(self):
@@ -1023,8 +1040,30 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # 工程已关闭、连接已失效：不做优雅断开，避免等待 WAMP GOODBYE 阻塞界面
         self.on_wwise_connection_changed(False, graceful=False)
 
+    # GUI 线程里处理自动连接成功事件：更新主窗口连接状态并记录日志
+    def _on_wwise_auto_connected(self):
+        if self._wwise_connected:
+            return
+        client = WAAPIClient.get_existing()
+        if client is None or not client.is_connected():
+            return
+        self._subscribe_wwise_close(client)
+        self.on_wwise_connection_changed(True)
+        project_path = project_utils.get_project_path()
+        if project_path:
+            version = project_utils.get_project_version()
+            self.lblWwiseConnection.setText(f'已连接到Wwise{version}')
+            if version and version < 2021:
+                Logger().warning(f'Wwise {version} 低于本工具最低支持版本 2021，部分功能可能不可用')
+            Logger().info(f"Wwise 已自动连接：{project_path}（版本 {version}）")
+        else:
+            Logger().info("Wwise 已自动连接")
+        project_conventions.init()
+        user_config.reload_config()
+
     # 当Wwise连接状态改变时更新
     def on_wwise_connection_changed(self, connected: bool, graceful: bool = True):
+        self._wwise_connected = connected
         self.lblWwiseConnection.setText("Wwise工程已连接" if connected else "Wwise工程未连接")
         self.set_widget_style(self.lblWwiseConnection, "success" if connected else "warning")
         if not connected:
@@ -1595,8 +1634,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self._history_append_current_if_changed()
 
     # 打开高级查找窗口
-    def open_advanced_find_window(self):
-        self.open_tool_window("高级查找", lambda: AdvancedFindWindow(self))
+    def open_advanced_find_dialog(self):
+        self.open_tool_window("高级查找", lambda: AdvancedFindDialog(self))
 
     # 「递归查找 / 保留原始层级」是各类查找共用的开关，改动后写入 user_config
     def _on_find_option_toggled(self, _checked: bool):
@@ -1606,6 +1645,48 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         })
 
     # 按属性查找：对表格内每个对象读取指定属性，属性返回对象引用的对象作为新的表格内容（高级查找窗口调用）
+    # WAQL 查找（高级查找窗口的 WAQL 入口 + AI 的 gui_waql_query 共用）：
+    # 整工程范围执行 WAQL，命中对象替换当前表格并清掉旧筛选
+    def find_by_waql(self, waql: str) -> dict:
+        waql = (waql or '').strip()
+        if waql.startswith('$'):
+            waql = waql[1:].strip()
+        if not waql:
+            Logger().warning('请输入 WAQL 查询语句')
+            return {'ok': False, 'error': '请输入 WAQL 查询语句'}
+        try:
+            rows = waapi_utils.query_waql(waql)
+        except Exception as e:  # noqa: BLE001 - WAQL/WAMP 错误反馈到界面，不让主窗口崩
+            Logger().error(f'WAQL 查询失败：{e}')
+            return {'ok': False, 'error': f'WAQL 查询失败：{e}'}
+        found: list[WwiseObject] = []
+        seen: set[str] = set()
+        skipped = 0
+        for row in rows or []:
+            if not isinstance(row, dict) or not row.get('id'):
+                continue
+            obj = WwiseObject(row)
+            if obj.id in seen:
+                continue
+            try:
+                _type = obj.type  # WwiseObjectType 没有的 type 不进表格
+            except ValueError:
+                skipped += 1
+                continue
+            seen.add(obj.id)
+            found.append(obj)
+        if not found:
+            extra = f'（另有 {skipped} 个不支持类型的对象已跳过）' if skipped else ''
+            Logger().warning(f'WAQL 没有查找到符合条件的对象{extra}')
+            return {'ok': False, 'error': '没有查找到符合条件的对象', 'skipped': skipped}
+        gv.active_objects = found
+        self.reset_filter(False)
+        self.show_obj_list()
+        self._history_append_current_if_changed()
+        extra = f'，跳过 {skipped} 个不支持类型的对象' if skipped else ''
+        Logger().info(f'WAQL 查找到 {len(found)} 个对象{extra}')
+        return {'ok': True, 'count': len(found), 'skipped': skipped}
+
     def find_by_property(self, property_name: str):
         property_name = (property_name or '').strip()
         if not property_name:
@@ -1706,8 +1787,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.show_obj_list()
 
     # 打开高级筛选窗口
-    def open_advanced_filter_window(self):
-        self.open_tool_window("高级筛选", lambda: AdvancedFilterWindow(self))
+    def open_advanced_filter_dialog(self):
+        self.open_tool_window("高级筛选", lambda: AdvancedFilterDialog(self))
 
     # 复制对象的路径
     def copy_object_path(self, item: QTableWidgetItem):
@@ -1747,7 +1828,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             for column, header in enumerate(headers)
             if column not in (CHECK_BOX_COL, ENABLE_COL)
         ]
-        export_window = ExportObjectListWindow(export_headers)
+        export_window = ExportObjectListDialog(export_headers)
         if export_window.exec() != QDialog.DialogCode.Accepted:
             return
         selected_headers = export_window.get_selected_headers()
@@ -2080,8 +2161,11 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.open_tool_window("填补缺失资源", FillMissingResourcesWindow)
 
     # 打开媒体资源大小统计窗口（按每个对象逐项展示）
-    def calculate_media_size(self):
+    def open_media_size_window(self):
         self.open_tool_window("媒体资源大小统计", MediaSizeWindow)
+
+    def calculate_media_size(self):
+        self.open_media_size_window()
 
     # 打开媒体查重窗口，从 SoundBanksInfo.xml 找出同源多 wem 的情况
     def open_media_duplicate_window(self):
@@ -2096,8 +2180,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.open_tool_window("WEM 格式统计", WemFormatStatsWindow)
 
     # 打开属性查询窗口，对表格可见对象批量读取指定属性
-    def open_property_query_window(self):
-        self.open_tool_window("属性查询", PropertyQueryWindow)
+    def open_property_query_dialog(self):
+        self.open_tool_window("属性查询", PropertyQueryDialog)
 
     # 添加列表对象到选中的Bank中
     def add_to_selected_bank(self):

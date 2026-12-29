@@ -1,0 +1,5990 @@
+{
+  "format": "waapi_tools_mcp_tool_schemas",
+  "format_version": 1,
+  "software_version": "2026.12.DEV",
+  "generated_at": "2026-12-29T23:47:30",
+  "tool_count": 156,
+  "group_counts": {
+    "audio_source": 12,
+    "auto_compression": 2,
+    "command": 13,
+    "container": 13,
+    "convention": 9,
+    "core": 12,
+    "event": 8,
+    "import_export": 2,
+    "localization": 11,
+    "manipulation": 10,
+    "mixing": 8,
+    "profiler": 13,
+    "project": 3,
+    "property": 11,
+    "reference": 5,
+    "rtpc": 3,
+    "search": 7,
+    "soundbank": 10,
+    "stats": 4
+  },
+  "tools": [
+    {
+      "name": "get_guidelines",
+      "description": "返回本工具集的使用指南（常驻规则）与技能索引。会话开始时先调用一次；然后按用户需求用 match_skills(query=用户原话) 或 list_skills → load_skill(name) 加载对应专题技能（waql / search / property / event / recipes / tool-map / compat），技能里写有正确的 toolchain 写法和常见坑。外部 MCP 客户端务必先读它。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "完整使用指南（Markdown）"
+          }
+        },
+        "required": [
+          "instructions"
+        ]
+      },
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_tool_schema",
+      "description": "返回某个工具的完整定义（描述、参数 schema、输出 schema、分组、是否修改工程、示例数量）。在不确定参数或返回字段时调用；比反复试错更可靠。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工具名，例如 waql_query / aggregate_tool_chain"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_tool_examples",
+      "description": "返回工具的真实调用示例（title / description / arguments），可按工具名和关键词筛选。刚发现的工具或不确定怎么写参数时先调它；官方建议的发现顺序是 get_guidelines → get_tool_examples → get_tool_schema → 调用工具。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "可选：只看某个工具的示例；省略则搜索全部工具"
+          },
+          "keywords": {
+            "type": "string",
+            "description": "可选：空格分隔的关键词，匹配示例标题/描述/参数"
+          },
+          "max_results": {
+            "type": "integer",
+            "description": "最多返回多少条，默认 10"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "arguments": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "count",
+          "truncated",
+          "examples"
+        ]
+      },
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_tool_reference",
+      "description": "返回某个工具的深入参考文档（参数说明、输出结构、示例）；工具自带深文档时直接返回，否则自动生成。适合复杂工具（聚合统计、自动转码、WAQL 等）在正式调用前阅读。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工具名"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "list_skills",
+      "description": "列出 skills/ 目录下的 AI 技能文档（name / description / keywords）。用户提问命中关键词时会自动加载对应技能；没命中但你觉得需要时，先 list_skills 看有哪些，再 load_skill(name) 取全文。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "load_skill",
+      "description": "按 name 加载 skills/<name>/SKILL.md 的全文（如 waql / search / property / event / recipes / tool-map / compat）：WAQL 速查、查找类操作、属性名、Event 是否播放、常见 toolchain 模板、工具速查表、Wwise 2025+ 兼容等专题知识。这些技能会按用户提问关键词自动加载；本工具用于没自动命中时手工补查。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "技能名，如 waql；先用 list_skills 看全部名字"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "match_skills",
+      "description": "按一段用户需求文本（用户原话）匹配相关的 AI 专题技能（waql / search / property / event / recipes / tool-map / compat）。外部 MCP 客户端：先 get_guidelines，再调用本工具传入用户需求，拿到命中的技能名后用 load_skill(name) 取全文，按技能里的说明组织 toolchain（软件内 AI 助手会自动做这一步）。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "用户需求原文（关键词路由就跟它匹配）"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "最多返回几个命中技能，默认 3"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "list_tool_groups",
+      "description": "列出可用的工具分组（按要操作的对象类型：reference（上下级/引用关系）/ property（属性/备注/启用/颜色）/ manipulation（创建/移动/复制/改名/删除）/ search（查找对象）/ command（界面命令/撤销/UI）/ event / container / audio_source / localization（语言/本地化）/ mixing / rtpc / soundbank / convention（工程规范）/ project / stats / profiler / auto_compression / work_unit / import_export / advanced 等）及各组工具名。当前已加载的分组会标记 loaded。找不到需要的工具时先调它，再用 load_tools 加载对应分组。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "load_tools",
+      "description": "按要操作的对象类型按需加载一个工具分组（如要对 Event 操作 → group=event，会拿到 get_event_targets 等；查上下级/引用关系 → group=reference；查/改属性、备注、启用、颜色 → group=property；创建/移动/复制/改名/删除对象 → group=manipulation；查找对象 → group=search；语言/本地化 → group=localization），使该组工具从下一轮对话起出现在可用工具列表里（减少每轮工具 schema 的上下文占用）。先用 list_tool_groups 查看分组与工具名。",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "分组名（按要操作的对象类型），如 reference（上下级/引用关系）/ property（属性/备注/启用/颜色）/ manipulation（创建/移动/复制/改名/删除）/ search（查找对象）/ command（界面命令/撤销/UI）/ event / container / audio_source / localization（语言/本地化）/ mixing / rtpc / soundbank / convention（工程规范）/ project / profiler / stats / auto_compression"
+          }
+        },
+        "required": [
+          "group"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "reconnect_wwise",
+      "description": "丢弃当前 Wwise WAAPI 连接并重新连接，同时清空工程路径缓存；Wwise 关闭或切换工程后无需重启 MCP 进程，调用后读取的是当前打开的工程。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "search_property_schema",
+      "description": "离线检索 Wwise 属性名（不访问 Wwise）：按 query 模糊搜索 objects/wwise_object_properties.py 的离线 schema，可按 type_name 限定对象类型（如 RandomSequenceContainer）。返回 exact（同名精确命中，大小写不敏感）和按相似度排序的 candidates 属性名。用户说的属性名和 Wwise 官方名不一样时先用它（如 PlayMode→PlayMechanismStepOrContinuous）；没有 exact 时从 candidates 里挑一个最接近的名字只试一次，还不行就放弃并如实说明，不要连续换名字猜。query 留空可列出该类型的全部属性名。",
+      "group": "property",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "用户说的属性名 / 关键词，如 PlayMode、volume、notes；留空=列出全部",
+            "default": ""
+          },
+          "type_name": {
+            "type": "string",
+            "description": "可选：对象类型（Wwise type，如 RandomSequenceContainer / Sound / AudioFileSource）；不传=所有类型一起搜"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "最多返回多少个候选，默认 30，最大 200"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_objects_info",
+      "description": "读取表格中对象的详细信息（备注、启用状态等），一次最多 50 个对象",
+      "group": "property",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要查询详情的对象 id"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "读取当前表格对象详情",
+          "description": "用 @table 指代主窗口表格里的对象",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "get_audio_sources",
+      "description": "列出对象子树下的所有音频源（AudioFileSource，Event 按播放目标展开）及其磁盘源文件路径；relative_path=True 时返回相对 Originals 的路径；可按 language 过滤（替代原 get_wave_path_for_language / get_source_file_path / get_default_audio_source）",
+      "group": "audio_source",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要查询音频源的对象 id"
+          },
+          "relative_path": {
+            "type": "boolean",
+            "description": "可选：True 时 file_path 返回 Originals 之后的相对路径（替代原 get_all_wave_paths 的 relative_path）"
+          },
+          "language": {
+            "type": "string",
+            "description": "可选：只返回该语言的音频源（如 Chinese / SFX）；不传返回全部。每项自带 language 字段（替代原 get_wave_path_for_language）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_children",
+      "description": "列出对象的子级或全部后代（返回 id/name/type/path）。recursive=True（默认）一次性取全部后代；recursive=False 只取直接子级。若只要某类型后代，优先用 get_descendants_of_type",
+      "group": "reference",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要展开层级的对象 id"
+          },
+          "recursive": {
+            "type": "boolean",
+            "default": true,
+            "description": "True 取全部后代，False 只取直接子级"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "数量上限，默认 500；传 0 表示不限量"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_descendants_of_type",
+      "description": "按类型递归查找对象下的全部后代（如所有 MusicSegment / MusicTrack / Sound / Event）。在 Wwise 侧按类型过滤，比列出全部后代更省数据。拿到结果后要把这些 id 一次性批量传给下一步工具，不要逐个/逐层调用；需要计数或分组统计时用 group_tool_items / count_tool_items 包裹本工具。需要不限类型的全部后代时才用 get_children(recursive=true)",
+      "group": "reference",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要展开的根对象 id"
+          },
+          "child_type": {
+            "type": "string",
+            "description": "目标类型（WwiseObjectType 值或名称），如 Sound / Event / AudioFileSource / SwitchContainer"
+          },
+          "include_path": {
+            "type": "boolean",
+            "default": false,
+            "description": "是否返回完整 path（默认 false，节省篇幅；需要核对层级路径时传 true）"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "数量上限，默认 1000；传 0 表示不限量（聚合链路内部默认不限量）"
+          }
+        },
+        "required": [
+          "object_ids",
+          "child_type"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "取所有 MusicSegment",
+          "description": "递归查找指定类型后代",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "child_type": "MusicSegment",
+            "limit": 0
+          }
+        },
+        {
+          "title": "取所有音频源",
+          "description": "AudioFileSource 用于时长/体积统计",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "child_type": "AudioFileSource",
+            "limit": 0
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "count_tool_items",
+      "description": "通用计数：执行任意“返回列表”的工具并统计条数（total），避免为每种查询单独写计数工具。tool_name 传查询工具名，arguments 传该工具的参数，list_path 可选（默认自动识别 items/objects/data 等列表字段）",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "description": "要执行的查询工具名，如 get_descendants_of_type / get_object_references"
+          },
+          "arguments": {
+            "type": "object",
+            "description": "传给该工具的参数对象（与直接调用时一致）"
+          },
+          "list_path": {
+            "type": "string",
+            "description": "可选：结果中列表字段的路径，如 items；留空自动识别"
+          }
+        },
+        "required": [
+          "tool_name",
+          "arguments"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "list_key": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "description": "列表条数"
+          },
+          "sample": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "total"
+        ]
+      },
+      "examples": [
+        {
+          "title": "统计表格对象下的 Sound 数量",
+          "description": "先查询再用工具侧计数，不需要把列表取回",
+          "arguments": {
+            "tool_name": "get_descendants_of_type",
+            "arguments": {
+              "object_ids": [
+                "@table"
+              ],
+              "child_type": "Sound"
+            }
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "group_tool_items",
+      "description": "通用分组统计：执行任意“返回列表”的工具，按列表项某字段分组计数（如按 root_id 统计每个对象下有多少个后代），可选 min_count 只保留“数量大于该值”的分组并给出 matched_count。适合“有多少个对象包含超过 N 个 XX”这类问题",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "description": "要执行的查询工具名，如 get_descendants_of_type"
+          },
+          "arguments": {
+            "type": "object",
+            "description": "传给该工具的参数对象（与直接调用时一致）"
+          },
+          "group_by": {
+            "type": "string",
+            "description": "分组字段，如 root_id / parent_id / type / name"
+          },
+          "list_path": {
+            "type": "string",
+            "description": "可选：结果中列表字段的路径，如 items；留空自动识别"
+          },
+          "min_count": {
+            "type": "integer",
+            "description": "可选：只保留数量大于该值的分组（统计包含超过 1 个 MusicTrack 的 MusicSegment 时传 1）"
+          }
+        },
+        "required": [
+          "tool_name",
+          "arguments",
+          "group_by"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "total_items": {
+            "type": "integer"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "min_count": {
+            "type": "integer"
+          },
+          "matched_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "matched_groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "按所属根对象分组统计 Sound",
+          "description": "只保留数量大于 5 的分组",
+          "arguments": {
+            "tool_name": "get_descendants_of_type",
+            "arguments": {
+              "object_ids": [
+                "@table"
+              ],
+              "child_type": "Sound"
+            },
+            "group_by": "root_id",
+            "min_count": 5
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "aggregate_tool_chain",
+      "description": "通用多步聚合，一次调用就能拿到结论（不要把大量 id 取回来自行累加）：按 steps 依次执行，自动把上一步结果的 id 作为下一步的 object_ids；某步参数里写 \"$id\"/\"$name\"/\"$path\" 占位符时，改为对上一步每个对象各调用一次（该步必须放最后）。三种用法：① 跨层级计数——末步配 group_by（可加 min_count），如统计含 >1 个 MusicTrack 的 MusicSegment；② 数值统计——aggregate 传 sum/avg/min/max/count，直接得到总时长/总体积/均值，value_path 指定从结果里取哪个字段；③ 列表项字段求和——单步取到列表后直接 aggregate + value_path，如 value_path=\"size_mb\"。示例：统计表格对象下全部音频源总时长 → steps=[{tool_name:\"get_descendants_of_type\",arguments:{object_ids:[\"@table\"],child_type:\"AudioFileSource\"}},{tool_name:\"get_object_property\",arguments:{object_id:\"$id\",property_name:\"Duration\"}}]，aggregate=\"sum\"",
+      "group": "core",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool_name": {
+                  "type": "string",
+                  "description": "该步要执行的查询工具名"
+                },
+                "arguments": {
+                  "type": "object",
+                  "description": "该步参数（除 object_ids 外；object_ids 由上一步自动注入）。可用 \"$id\"/\"$name\"/\"$path\" 占位符表示“上一步的每个对象”，此时该步会逐项调用，必须放最后一步"
+                },
+                "list_path": {
+                  "type": "string",
+                  "description": "可选：该步结果中列表字段路径"
+                }
+              },
+              "required": [
+                "tool_name",
+                "arguments"
+              ]
+            },
+            "description": "查询步骤链：第 1 步用 arguments 里的 object_ids 指定根对象，后续步骤自动接收上一步的 id"
+          },
+          "group_by": {
+            "type": "string",
+            "description": "末步结果按哪个字段分组（如 root_id / parent_id / type）；配 aggregate 时分组返回各自的数值统计，省略则只返回各步条数"
+          },
+          "min_count": {
+            "type": "integer",
+            "description": "可选：只统计分组内数量大于该值的组（如统计含 >1 个 MusicTrack 的 MusicSegment 时传 1），返回 matched_count"
+          },
+          "aggregate": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count"
+            ],
+            "description": "可选：对末步结果做数值统计，sum=求和 / avg=平均 / min / max / count=计数。统计总时长、总体积、平均值时用它，不要自己累加"
+          },
+          "value_path": {
+            "type": "string",
+            "description": "可选：参与统计的数值字段路径（如 Duration 结果 {min,max,type} 传 \"max\"，列表项字段传 \"size_mb\"）。省略时自动挑选 value/max/min/total/size 等常见数值字段"
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "每一步的工具与条数"
+          },
+          "total_items": {
+            "type": "integer"
+          },
+          "aggregate": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "number",
+              "integer",
+              "null"
+            ],
+            "description": "请求的聚合值（sum/avg/min/max/count）"
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "sum": {
+                "type": "number"
+              },
+              "avg": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            }
+          },
+          "value_key": {
+            "type": "string",
+            "description": "实际参与统计的字段名"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "取不到数值而跳过的条数"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "matched_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "matched_groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "统计所有音频源总时长",
+          "description": "逐项读取 Duration 并求和，一次调用完成",
+          "arguments": {
+            "steps": [
+              {
+                "tool_name": "get_descendants_of_type",
+                "arguments": {
+                  "object_ids": [
+                    "@table"
+                  ],
+                  "child_type": "AudioFileSource",
+                  "limit": 0
+                }
+              },
+              {
+                "tool_name": "get_object_property",
+                "arguments": {
+                  "object_id": "$id",
+                  "property_name": "Duration"
+                }
+              }
+            ],
+            "aggregate": "sum",
+            "value_path": "max"
+          }
+        },
+        {
+          "title": "统计含超过 1 个 MusicTrack 的 MusicSegment",
+          "description": "跨层级计数，末步按 root_id 分组并过滤",
+          "arguments": {
+            "steps": [
+              {
+                "tool_name": "get_descendants_of_type",
+                "arguments": {
+                  "object_ids": [
+                    "@table"
+                  ],
+                  "child_type": "MusicSegment",
+                  "limit": 0
+                }
+              },
+              {
+                "tool_name": "get_descendants_of_type",
+                "arguments": {
+                  "child_type": "MusicTrack",
+                  "limit": 0
+                }
+              }
+            ],
+            "group_by": "root_id",
+            "min_count": 1
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "find_objects_by_property",
+      "description": "通用属性筛选（与「属性查询」窗口同口径）：逐对象用 waapi_utils.get_object_properties 读取属性，某类型首次读不到该属性即视为该类型不含有它并跳过后续同类型对象（types_without_property 汇报）；结构化属性（如 AudioFileSource 的 Duration 返回 {min,max,type}）按数值参与比较，真的无法比较时在 types_not_comparable 汇报，不要把它当成 0 个命中。用户说「找出 Volume/Pitch/… 不为 0 的子对象」时用；建议传 child_type 收窄扫描范围，scan_limit 可用 0 取消上限。返回 count 与 items，可直接把 items 里的 id 交给 set_table_objects；只求数量级结论（求和/计数/平均）改用 aggregate_tool_chain",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要扫描的根对象 id（表格对象）"
+          },
+          "property_name": {
+            "type": "string",
+            "description": "要筛选的属性名，如 Volume / Pitch / Lowpass"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "==",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "contains"
+            ],
+            "default": "!=",
+            "description": "比较方式，默认 !=（如找出 Volume != 0）"
+          },
+          "value": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ],
+            "description": "比较值，如 0"
+          },
+          "child_type": {
+            "type": "string",
+            "description": "可选：只在某类型后代中筛选（如 Sound），留空扫描全部后代"
+          },
+          "include_path": {
+            "type": "boolean",
+            "default": false,
+            "description": "是否返回完整 path"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "命中数量上限，默认 1000；0 表示不限量"
+          },
+          "scan_limit": {
+            "type": "integer",
+            "description": "扫描对象数量上限，默认 5000；0 表示不限量"
+          }
+        },
+        "required": [
+          "object_ids",
+          "property_name",
+          "value"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "scanned": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "types_without_property": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "types_not_comparable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "value": {}
+              }
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "找出 Volume 不为 0 的 Sound",
+          "description": "用 child_type 收窄扫描范围",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "property_name": "Volume",
+            "op": "!=",
+            "value": 0,
+            "child_type": "Sound",
+            "scan_limit": 0,
+            "limit": 0
+          }
+        },
+        {
+          "title": "找出时长大于 0 的音频源",
+          "description": "Duration 返回 {min,max,type}，工具会自动按数值比较",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "property_name": "Duration",
+            "op": ">",
+            "value": 0,
+            "child_type": "AudioFileSource",
+            "scan_limit": 0,
+            "limit": 0
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "get_object_references",
+      "description": "查询「引用该对象」的所有对象（含类型）。用户问「被谁引用 / 谁在用 / 被 Event、SoundBank 引用吗」时用；注意 Wwise 中 Event 是通过 EventAction(Action) 引用目标的。支持批量 object_ids。",
+      "group": "reference",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要查询引用的对象 id（可多个）"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "每个对象最多返回多少条引用（默认 500；0 表示不限）"
+          },
+          "include_event_flag": {
+            "type": "boolean",
+            "description": "可选：True 时每个对象多一个 referenced_by_event（是否被 Event 引用，按工程口径），并返回 referenced_by_event_count（替代原 check_event_references）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "waql_query",
+      "description": "执行只读 WAQL 查询（Wwise Authoring Query Language），等价于 ak.wwise.core.object.get(waql=...)，WAQL 字符串直接交给 Wwise 解析。示例：`from type Sound where @Volume < 0 orderby name take 50`、`from object \"{GUID}\" select descendants where type = \"MusicTrack\"`、`from type Event select children select target`、`from type RandomSequenceContainer, SwitchContainer`、`from project where @Notes != \"\"`（省略 from 或 from project = 整个工程所有对象）。源：from type（可多类型）/ from object（路径/GUID/Event:Name）/ from search \"词\" / from query \"查询编辑器查询\" / from project / 省略 from；变换（逗号分隔可链式多个）：where（= != < <= > >=、: 词匹配支持 * 通配、= /正则/、and/or/!()）、select（this / parent / children / descendants / ancestors / referencesTo / owner / @属性 等）、orderby … [reverse]、distinct、skip N、take N；列表函数：count()/any()/all()/first()/last()/take(N)/skip(N)/at(N)/where(cond)，可点号串联。属性：@Prop=原始值、Prop=有效值（考虑 override）、@@Prop 用于与内置访问器重名的属性；大小写不敏感。注意：WAQL 没有算术运算；字符串用双引号；from type 走索引，比 where type = ... 快；distinct 会改变顺序。return_fields 通过 options.return 发送（会额外带上 id/name/type/path）；platform/language 对应 options.platform/options.language。注意：这是后端纯数据查询，不会填表；GUI AI 助手要查 WAQL 并把结果显示到主表格请用 gui_waql_query（高级查找窗口的 WAQL 入口）。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "waql": {
+            "type": "string",
+            "description": "WAQL 查询语句，例如 from type Sound where @Volume < 0"
+          },
+          "return_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "WAAPI 返回表达式"
+            },
+            "description": "可选返回表达式数组，例如 [\"name\", \"path\", \"OutputBus.name as bus\"]；省略则返回 id/name/type/path"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "最多返回多少条，默认 1000；0 表示不限量"
+          },
+          "platform": {
+            "type": "string",
+            "description": "可选：平台（GUID 或名称）；对应官方 options.platform，省略=当前平台"
+          },
+          "language": {
+            "type": "string",
+            "description": "可选：语言（GUID 或名称）；对应官方 options.language，省略=不限语言"
+          }
+        },
+        "required": [
+          "waql"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "本次返回条数"
+          },
+          "total": {
+            "type": "integer",
+            "description": "查询命中总数"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "是否因 limit 被截断"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "对象或投影结果（默认含 id/name/type/path）"
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "truncated",
+          "items"
+        ]
+      },
+      "examples": [
+        {
+          "title": "查找负音量的 Sound",
+          "description": "按属性筛选并排序，取前 50 条",
+          "arguments": {
+            "waql": "from type Sound where @Volume < 0 orderby name take 50"
+          }
+        },
+        {
+          "title": "取某对象下所有 MusicTrack",
+          "description": "用对象 GUID 做根，投影名称与路径",
+          "arguments": {
+            "waql": "from object \"{GUID}\" select descendants where type = \"MusicTrack\"",
+            "return_fields": [
+              "name",
+              "path"
+            ]
+          }
+        },
+        {
+          "title": "列出事件及其播放目标",
+          "description": "Event -> Action -> Target 的链式查询",
+          "arguments": {
+            "waql": "from type Event select children select target"
+          }
+        },
+        {
+          "title": "反向查找播放某对象的 Event",
+          "description": "referencesTo 反查 Action，再取父级 Event",
+          "arguments": {
+            "waql": "\"{GUID}\" select referencesTo where type = \"Action\" select parent",
+            "return_fields": [
+              "name",
+              "path"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "auto_compression_plan",
+      "description": "分析「自动转码」方案（只读，不改工程）：递归收集表格对象子树里的 PropertyContainer（旧版称 ActorMixer）与 Container，读取其下 AudioFileSource 的播放时长，按短/长阈值把音频分成短/中/长三档，再按每个节点的多数结果（父级继承 + 占优比例）决定它该用哪一档 Conversion；长/短档用默认档 Conversion 名称加 _Long / _Short 后缀。用户说「按音频时长自动设置转码 / 长短音效分开转码 / 自动分配 Conversion」时先用它出方案，用户确认后再调 auto_compression_apply。返回各档数量 summary、需要 OverrideConversion 的节点 plans、以及待新建的 Conversion 名称",
+      "group": "auto_compression",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要分析的根对象 id（表格对象；其子树里的 PropertyContainer（旧版 ActorMixer）/ Container 会被逐个判定）"
+          },
+          "short_threshold": {
+            "type": "number",
+            "description": "短音效时长阈值（秒），不超过该值算短档；省略则用「自动转码设置」里保存的值"
+          },
+          "long_threshold": {
+            "type": "number",
+            "description": "长音效时长阈值（秒），不小于该值算长档；省略则用「自动转码设置」里保存的值"
+          },
+          "default_conversion_id": {
+            "type": "string",
+            "description": "默认档（中音效）使用的 Conversion 对象 GUID；省略则用「自动转码设置」里保存的默认档"
+          },
+          "include_sources": {
+            "type": "boolean",
+            "description": "可选，默认 false：为 true 时每个 plan 额外带 sources —— 该节点下每个音频源的 id/name/path、duration 与分档 category（对应「自动转码明细」窗口）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "default_conversion": {
+            "type": "string"
+          },
+          "short_threshold": {
+            "type": "number"
+          },
+          "long_threshold": {
+            "type": "number"
+          },
+          "conversions": {
+            "type": "object",
+            "description": "medium/long/short 档使用的 Conversion 名称"
+          },
+          "will_create": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "source_count": {
+            "type": "integer"
+          },
+          "override_count": {
+            "type": "integer",
+            "description": "需要打开 OverrideConversion 的节点数"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "counts": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "object",
+            "description": "各档数量与有效时长统计"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "按音频时长生成自动转码方案",
+          "description": "阈值省略时用设置窗口保存的 0.5s / 5s",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ]
+          }
+        },
+        {
+          "title": "自定义长短阈值",
+          "description": "1 秒以内算短、8 秒以上算长",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "short_threshold": 1,
+            "long_threshold": 8
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "auto_compression_apply",
+      "description": "按 auto_compression_plan 的结果应用自动转码（会改工程）：为命中的节点打开 OverrideConversion 并设置对应档位的 Conversion；长/短档 Conversion 缺失时先复制默认档生成 _Long / _Short 副本。属于批量修改工程，必须 confirmed=true；建议先调 auto_compression_plan 把方案讲给用户、得到同意后再执行",
+      "group": "auto_compression",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Wwise 对象 GUID"
+            },
+            "description": "要处理的根对象 id（与 auto_compression_plan 传同一批）"
+          },
+          "short_threshold": {
+            "type": "number",
+            "description": "短音效时长阈值（秒）；省略则用「自动转码设置」里保存的值"
+          },
+          "long_threshold": {
+            "type": "number",
+            "description": "长音效时长阈值（秒）；省略则用「自动转码设置」里保存的值"
+          },
+          "default_conversion_id": {
+            "type": "string",
+            "description": "默认档 Conversion 对象 GUID；省略则用「自动转码设置」里保存的默认档"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "用户明确同意后传 true（软件内 AI 助手会按修改策略代填）"
+          }
+        },
+        "required": [
+          "object_ids",
+          "confirmed"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "applied_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "override_count": {
+            "type": "integer"
+          },
+          "default_conversion": {
+            "type": "string"
+          },
+          "conversions": {
+            "type": "object"
+          },
+          "created_conversions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "object"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "应用自动转码方案",
+          "description": "先 plan、用户确认后再 apply；confirmed 由软件内 AI 按修改策略代填",
+          "arguments": {
+            "object_ids": [
+              "@table"
+            ],
+            "confirmed": true
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "get_available_consoles",
+      "description": "扫描并返回当前本机或局域网内可连接的 Wwise Sound Engine 实例列表（用于连接 Profiler）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_remote_connection_status",
+      "description": "查询当前 Wwise Authoring 远程 Profiler 的连接状态",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "connect_remote_profiler",
+      "description": "让 Wwise Authoring 主动连接到指定的远程游戏/引擎实例进行 Profiler 分析",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "目标主机 IP 或主机名，例如 127.0.0.1"
+          },
+          "command_port": {
+            "type": "integer",
+            "description": "可选，Command Port"
+          },
+          "notification_port": {
+            "type": "integer",
+            "description": "可选，Notification Port"
+          },
+          "app_name": {
+            "type": "string",
+            "description": "可选，应用名称"
+          }
+        },
+        "required": [
+          "host"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "disconnect_remote_profiler",
+      "description": "断开当前 Wwise Authoring 的远程 Profiler 连接",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "start_profiler_capture",
+      "description": "开始 Wwise Profiler 抓包（需先连接远程 Profiler 或在本地播放）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "stop_profiler_capture",
+      "description": "停止 Wwise Profiler 抓包",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_cursor_time",
+      "description": "获取当前 Wwise Profiler 光标时间（毫秒）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "user"
+            ],
+            "description": "光标类型：capture（抓包最新时间）或 user（用户选中时间），默认 capture"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_voices",
+      "description": "获取 Wwise Profiler 指定时间点的活跃/虚拟声部（Voices）列表，可按名称/管线ID/GameObjectID/对象GUID过滤（不传则不过滤）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选，要返回的字段，如 objectName、isVirtual、baseVolume、priority；省略只返回 pipelineID/objectGUID/gameObjectID"
+          },
+          "name": {
+            "type": "string",
+            "description": "可选，按 Voice 对象名（objectName）子串过滤，不区分大小写"
+          },
+          "pipeline_id": {
+            "type": "integer",
+            "description": "可选，按 Voice 的 pipelineID 精确过滤"
+          },
+          "game_object_id": {
+            "type": "integer",
+            "description": "可选，按 Game Object ID 精确过滤"
+          },
+          "object_guid": {
+            "type": "string",
+            "description": "可选，按 Wwise 对象 GUID 精确过滤"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_voice_contributions",
+      "description": "获取指定 Voice（voicePipelineID）的音量、滤波、衰减等完整贡献链路；传列表时逐条查询后合并",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "voice_pipeline_id": {
+            "type": [
+              "integer",
+              "array"
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "description": "Voice 的 pipelineID（来自 get_profiler_voices），可传单个整数或整数列表"
+          },
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          }
+        },
+        "required": [
+          "voice_pipeline_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_busses",
+      "description": "获取 Wwise Profiler 指定时间点的总线（Busses）实时状态列表，可按 Bus 名称过滤（不传则返回全部）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选，要返回的字段，如 objectName、volume、voiceCount、depth；不传则返回该 Bus 的全部字段"
+          },
+          "name": {
+            "type": "string",
+            "description": "可选，按 Bus 名称过滤（不区分大小写），只返回匹配的 Bus；不传则不过滤"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_game_objects",
+      "description": "获取 Wwise Profiler 指定时间点已注册的 Game Objects 列表，可按名称（子串、不区分大小写）过滤",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          },
+          "name": {
+            "type": "string",
+            "description": "可选，按 Game Object 名称的子串过滤（不区分大小写），不传则返回全部"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_profiler_rtpcs",
+      "description": "获取 Wwise Profiler 指定时间点的 RTPC 实时数值列表，可按 RTPC 名称与 Game Object ID 过滤（不传则不过滤）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          },
+          "name": {
+            "type": "string",
+            "description": "可选，按 RTPC 名称过滤（不区分大小写），不传则不过滤"
+          },
+          "game_object_id": {
+            "type": "integer",
+            "description": "可选，按 Game Object ID 过滤，不传则不过滤"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "export_profiler_snapshot",
+      "description": "获取当前 Profiler 快照并按 GUI「导出」按钮的格式写出 JSON 文件（忽略界面筛选 checkbox；导出表格实际内容）",
+      "group": "profiler",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "查询时间点：'capture'、'user' 或毫秒整数，默认 'capture'"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "导出 JSON 文件的保存路径（如 D:\\snapshot.json）"
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_object_inclusion",
+      "description": "启用/停用对象。included=True 启用、False 停用。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "included": {
+            "type": "boolean",
+            "description": "True 启用，False 停用"
+          }
+        },
+        "required": [
+          "object_id",
+          "included"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_object_color",
+      "description": "设置对象颜色值（数值色板索引，需配合工程色板）。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "color": {
+            "type": "integer",
+            "description": "颜色值（数值色板索引）"
+          }
+        },
+        "required": [
+          "object_id",
+          "color"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_parent",
+      "description": "在对象上方插入一层目标类型父级并把对象移入其下。target_type 支持 ActorMixer/BlendContainer/RandomSequenceContainer/SwitchContainer/Folder/WorkUnit。用户说「包一层/建父级」时用。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "target_type": {
+            "type": "string",
+            "description": "目标类型（WwiseObjectType 值或名称）"
+          }
+        },
+        "required": [
+          "object_id",
+          "target_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_folders_recursively",
+      "description": "按 Wwise 路径逐级创建缺失的 Folder/WorkUnit，返回末端对象。用户说「建目录结构/按路径创建」时用。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Wwise 路径或文件路径"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "split_underscore_to_folder",
+      "description": "把对象名中第一个下划线前的内容建为子文件夹、移入对象并去掉该前缀。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "convert_to_type",
+      "description": "把对象转换为其它容器类型（会复制子级、迁移 Switch 映射与引用，原对象重建、id 变化）；改类型前会读出全部属性，改完回填两个类型共有的属性/引用。target_type 传目标类型名。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "target_type": {
+            "type": "string",
+            "description": "目标类型（WwiseObjectType 值或名称）"
+          }
+        },
+        "required": [
+          "object_id",
+          "target_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "apply_source_edits",
+      "description": "把 Source Editor 里的裁剪/淡变参数写入磁盘 wav 文件。危险：直接改源文件，必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "reset_source_editor",
+      "description": "清空 Source Editor 的裁剪/淡变参数。危险，必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "replace_audio_file",
+      "description": "用 new_wav_path 替换指定 language 下的样本，尽量保留原 Source 参数。危险，必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "new_wav_path": {
+            "type": "string",
+            "description": ""
+          },
+          "language": {
+            "type": "string",
+            "description": "语言名（如 Chinese / SFX）"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "new_wav_path",
+          "language",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "auto_import_by_path",
+      "description": "按 Originals 约定路径自动导入 wav（失败返回空对象）。危险（会导入文件），必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "rename_original_to_wwise",
+      "description": "把磁盘 wav 文件名改成与 Wwise 对象一致。危险（磁盘改名），必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "tidy_original_folders",
+      "description": "整理 Originals 子目录并更新引用。危险（移动磁盘文件），必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_wav_subfolder",
+      "description": "向上解析最近的 Folder/WorkUnit 得到 wav 子目录片段；path 为空时自动推导。",
+      "group": "convention",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "path": {
+            "type": "string",
+            "description": "Wwise 路径或文件路径"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "delete_unused_akd_files",
+      "description": "删除工程中无对应 wav 的 .akd 文件（全工程扫描）。危险，必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "add_silence",
+      "description": "为语音对象添加静音源。duration 为秒数，language 为目标语言名（如 Chinese）。",
+      "group": "localization",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "duration": {
+            "type": "integer",
+            "description": "静音时长（秒）"
+          },
+          "language": {
+            "type": "string",
+            "description": "语言名（如 Chinese / SFX）"
+          }
+        },
+        "required": [
+          "object_id",
+          "duration",
+          "language"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_sound_language",
+      "description": "读取 Sound/AudioSource 的语言（SFX 或具体语言名）。用户问「这个语音是什么语言」时用。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_default_language",
+      "description": "读取工程默认语言。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_current_language",
+      "description": "读取当前编辑语言。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_all_language_names",
+      "description": "列出除 SFX/External/Mixed 外的全部语言名（铺本地化语言时用）。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "is_localized",
+      "description": "判断对象子树是否存在非 SFX 的语音（是否本地化）。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "localize_languages",
+      "description": "按已有语言的样本路径把其它语言槽位一并导入。会向工程导入文件，谨慎使用。",
+      "group": "localization",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "import_silence",
+      "description": "为语音补静音：ref_language_only=True 只补参考语言，False 补所有未导入语言。",
+      "group": "localization",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "ref_language_only": {
+            "type": "boolean",
+            "description": "True 只补参考语言"
+          }
+        },
+        "required": [
+          "object_id",
+          "ref_language_only"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_bank_for_object",
+      "description": "为对象创建/复用同名 SoundBank 并把对象加入包含。用户说「建 Bank」时用。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_sound_bank_by_name",
+      "description": "按名称创建 SoundBank（必要时自动建 WorkUnit/Folder 层级）。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bank_name": {
+            "type": "string",
+            "description": "SoundBank 名称"
+          }
+        },
+        "required": [
+          "bank_name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "add_objects_to_bank",
+      "description": "把一批对象加入 Bank（object_ids 必填；inclusion_type 默认 media）。bank_object_id 不传时用 Wwise 当前选中的 SoundBank（原 add_to_selected_bank）。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wwise 对象 GUID 数组"
+          },
+          "bank_object_id": {
+            "description": "SoundBank 对象 GUID"
+          },
+          "inclusion_type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "包含类型数组（events/structures/media）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_inclusion_type",
+      "description": "把 Bank 现有包含统一改为指定 inclusion_types 数组。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bank_object_id": {
+            "type": "string",
+            "description": "SoundBank 对象 GUID"
+          },
+          "inclusion_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "包含类型数组（events/structures/media）"
+          }
+        },
+        "required": [
+          "bank_object_id",
+          "inclusion_types"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "break_container",
+      "description": "打散容器：子对象上移到上一层并删除容器。危险（破坏层级），必须 confirmed=true。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "replace_parent",
+      "description": "把对象跳过父级上移一层，并尽量修复 Switch 映射。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "auto_assign_switch_mappings",
+      "description": "自动分配 Switch 容器映射：strategy=by_name（默认，按子对象名与 Switch 值）/ generic_path（按通用路径给未分配子对象补映射，原 assign_to_generic_path）。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "strategy": {
+            "type": "string",
+            "description": "策略：by_name（默认，按子对象名与 Switch 值）/ generic_path（按通用路径补映射）"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_available_switch_items",
+      "description": "列出 Switch 容器关联 Group 下可选的 Switch/State（分配前先查）。",
+      "group": "container",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "split_by_net_role",
+      "description": "把对象按 1P/2P/3P 拆分重组为 SwitchContainer。has_teammate=True 生成 2P，has_enemy=True 生成 3P。危险（大结构重组），必须 confirmed=true。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "has_teammate": {
+            "type": "boolean",
+            "description": ""
+          },
+          "has_enemy": {
+            "type": "boolean",
+            "description": ""
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "has_teammate",
+          "has_enemy",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_play_event",
+      "description": "为对象创建或更新引用它的 Play Event（实现“能播放”）。",
+      "group": "event",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "like_object_id": {
+            "description": "参照对象 GUID：新 Event 会建在「播放该对象的现有 Event」所在层级（把容器子节点拆成独立 Event 时传原容器，避免另起一套 Events 目录）"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_event_action",
+      "description": "在事件下创建 EventAction 并指向目标对象。action_type 为 Wwise 动作类型值（1=Play 等）。",
+      "group": "event",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event_object_id": {
+            "type": "string",
+            "description": "事件对象 GUID"
+          },
+          "target_object_id": {
+            "type": "string",
+            "description": "目标对象 GUID"
+          },
+          "action_type": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "required": [
+          "event_object_id",
+          "target_object_id",
+          "action_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "clear_event_actions",
+      "description": "删除事件下的全部 Action。",
+      "group": "event",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_event_targets",
+      "description": "列出事件所有 Action 指向的 Target 对象——不筛 ActionType（Stop/SetState 等非 Play 动作的 Target 也会列出来）；要判断 Event 是否播放声音，看 children 里有没有 ActionType=1（Play）的 Action，而不是看 Target 类型。",
+      "group": "event",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "rename_event_by_target",
+      "description": "单目标事件按播放对象推导并重命名事件名。",
+      "group": "event",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "clear_rtpc",
+      "description": "清空对象上的 RTPC 曲线。",
+      "group": "rtpc",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "copy_rtpc",
+      "description": "把源对象上的 RTPC 复制（替换）到多个目标对象。",
+      "group": "rtpc",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "source_object_id": {
+            "type": "string",
+            "description": ""
+          },
+          "target_object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "source_object_id",
+          "target_object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "clear_effects",
+      "description": "清空对象 Effects 效果器槽。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_or_create_bus",
+      "description": "按名称查找 Bus，不存在则在 parent_bus_object_id 下创建并返回。",
+      "group": "mixing",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bus_name": {
+            "type": "string",
+            "description": ""
+          },
+          "parent_bus_object_id": {
+            "type": "string",
+            "description": "父 Bus 对象 GUID"
+          }
+        },
+        "required": [
+          "bus_name",
+          "parent_bus_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_output_bus",
+      "description": "把对象 Output Bus 指向 bus_object_id（自动开启 OverrideOutput）。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "bus_object_id": {
+            "type": "string",
+            "description": "Bus 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id",
+          "bus_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_sound_3d",
+      "description": "设置对象 3D 定位：is3d=True 为 3D，False 为 2D。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "is3d": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "required": [
+          "object_id",
+          "is3d"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "play_sound",
+      "description": "在 Transport 中播放对象，返回 transport_id（失败为 -1）；结束后用 stop_sound 停止。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "stop_sound",
+      "description": "停止并销毁指定 transport_id 的播放。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "transport_id": {
+            "type": "integer",
+            "description": "Transport ID"
+          }
+        },
+        "required": [
+          "transport_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_project_path",
+      "description": "读取工程 .wproj 绝对路径；directory=True 时返回工程所在目录（.wproj 的上级）。",
+      "group": "project",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "directory": {
+            "type": "boolean",
+            "description": "可选：True=工程所在目录（.wproj 的上级）；默认 False=工程 .wproj 绝对路径"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_originals_folder",
+      "description": "读取 Originals 根目录（音频源文件所在）。",
+      "group": "project",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "save_project",
+      "description": "保存工程（把 Wwise 里未保存的改动写回 .wproj 与各 WorkUnit 文件）。用户说「保存工程 / 存档 / save」时用。",
+      "group": "command",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "close_client",
+      "description": "断开并清理模块级全局 WaapiClient（与 GUI 共用同一 client 变量时需注意）。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_project_info",
+      "description": "读取工程信息字段：source=project（getProjectInfo，默认）/ authoring（getInfo，如 version、displayName）/ project_object（工程根 Project 对象属性）/ version（Wwise 主版本年份）。property_name 为字段名。",
+      "group": "project",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "property_name": {
+            "type": "string",
+            "description": "属性名（如 Volume / Pitch / Notes）"
+          },
+          "source": {
+            "type": "string",
+            "description": "数据源：project=getProjectInfo（默认）/ authoring=getInfo / project_object=工程根 Project 对象属性 / version=Wwise 主版本年份"
+          }
+        },
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_object_property",
+      "description": "读取指定 Wwise 对象上某一属性的值（属性名随对象类型变化）。",
+      "group": "property",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "property_name": {
+            "type": "string",
+            "description": "属性名（如 Volume / Pitch / Notes）"
+          }
+        },
+        "required": [
+          "object_id",
+          "property_name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_selected_objects",
+      "description": "获取当前在 Wwise 工程浏览器 / UI 中选中的对象列表。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_parent_object",
+      "description": "获取直接父对象。",
+      "group": "reference",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_ancestor_objects",
+      "description": "从父级向上直到工程根的祖先链。",
+      "group": "reference",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_full_info_from_obj_id",
+      "description": "仅根据 GUID 拉取 id/name/type/path 等基础字段。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          }
+        },
+        "required": [
+          "object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "find_object_by_path",
+      "description": "按路径查找单个对象（与 get_object_from_path 实现细节略有不同，与 WAAPIClient() 保持一致）。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Wwise 路径或文件路径"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "find_object_by_name_and_type",
+      "description": "按名称 + 类型查找；exact_match 控制是否要求名称完全一致。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "obj_name": {
+            "type": "string",
+            "description": "对象名称"
+          },
+          "obj_type": {
+            "type": "string",
+            "description": "Wwise 类型（WwiseObjectType 值或名称，如 Sound / Event）"
+          },
+          "exact_match": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "required": [
+          "obj_name",
+          "obj_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "find_all_objects_by_name",
+      "description": "在工程内按名称搜索（工程版本大于 2020 时用 WAQL search；exact_match=False 时返回搜索命中全部结果，常再在客户端按 type/名称前缀筛选）。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "obj_name": {
+            "type": "string",
+            "description": "对象名称"
+          },
+          "exact_match": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "required": [
+          "obj_name",
+          "exact_match"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "find_all_objects_by_type",
+      "description": "列出某 Wwise 类型的全部对象。",
+      "group": "search",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "obj_type": {
+            "type": "string",
+            "description": "Wwise 类型（WwiseObjectType 值或名称，如 Sound / Event）"
+          }
+        },
+        "required": [
+          "obj_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_object_at_default_location",
+      "description": "在各类对象默认的 Work Unit 路径下创建对象（类型需与 WAAPIClient() 中分支一致）。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "obj_name": {
+            "type": "string",
+            "description": "对象名称"
+          },
+          "obj_type": {
+            "type": "string",
+            "description": "Wwise 类型（WwiseObjectType 值或名称，如 Sound / Event）"
+          }
+        },
+        "required": [
+          "obj_name",
+          "obj_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "create_object_by_path",
+      "description": "按完整 Wwise 路径（父路径 + 对象名）创建对象。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "obj_path": {
+            "type": "string",
+            "description": ""
+          },
+          "obj_type": {
+            "type": "string",
+            "description": "Wwise 类型（WwiseObjectType 值或名称，如 Sound / Event）"
+          },
+          "on_name_conflict": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "obj_path",
+          "obj_type"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "move_object",
+      "description": "将对象移动到新的父对象下（改变层级）。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "new_parent_object_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "object_id",
+          "new_parent_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "copy_object",
+      "description": "在指定父对象下复制一份对象。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "parent_object_id": {
+            "type": "string",
+            "description": "父对象 GUID"
+          }
+        },
+        "required": [
+          "object_id",
+          "parent_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "rename_object",
+      "description": "重命名对象。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "new_name": {
+            "type": "string",
+            "description": "新名称"
+          }
+        },
+        "required": [
+          "object_id",
+          "new_name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_object_property",
+      "description": "设置对象属性（如 Volume）；platform 非空时表示仅设置某平台覆盖。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "property_name": {
+            "type": "string",
+            "description": "属性名（如 Volume / Pitch / Notes）"
+          },
+          "value": {
+            "description": "要设置的值"
+          },
+          "platform": {
+            "description": "平台名（留空表示默认）"
+          }
+        },
+        "required": [
+          "object_id",
+          "property_name",
+          "value"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_object_reference",
+      "description": "设置引用类属性，指向另一个对象（如 Output Bus 等）。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "reference_type": {
+            "type": "string",
+            "description": ""
+          },
+          "value_object_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "object_id",
+          "reference_type",
+          "value_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_object_notes",
+      "description": "设置对象的 Notes 文本。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "notes": {
+            "type": "string",
+            "description": "备注文本"
+          }
+        },
+        "required": [
+          "object_id",
+          "notes"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "delete_object",
+      "description": "删除对象（含子树策略由 Wwise / API 决定）。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_sequence_container_playlist",
+      "description": "为顺序容器设置播放列表顺序（子对象 id 列表即顺序）。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "container_object_id": {
+            "type": "string",
+            "description": ""
+          },
+          "child_object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": ""
+          }
+        },
+        "required": [
+          "container_object_id",
+          "child_object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_switch_mappings",
+      "description": "读取 Switch 容器当前的 Switch/State 分配列表。",
+      "group": "container",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "container_object_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "container_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "assign_switch_mapping",
+      "description": "为子对象分配对应的 Switch 或 State（switch_object_id 可为 GUID 字符串）。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_object_id": {
+            "type": "string",
+            "description": "目标对象 GUID"
+          },
+          "switch_object_id": {
+            "type": "string",
+            "description": "Switch/State 对象 GUID"
+          }
+        },
+        "required": [
+          "target_object_id",
+          "switch_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "remove_switch_mappings",
+      "description": "移除该 Switch 容器下所有分配。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "switch_container_object_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "switch_container_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "import_audio_file",
+      "description": "将本地波形文件导入到指定 Sound 对象下（language 为导入语言，默认 SFX）。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "wave_path": {
+            "type": "string",
+            "description": ""
+          },
+          "sound_object_id": {
+            "type": "string",
+            "description": ""
+          },
+          "language": {
+            "type": "string",
+            "description": "语言名（如 Chinese / SFX）"
+          }
+        },
+        "required": [
+          "wave_path",
+          "sound_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "get_bank_inclusions",
+      "description": "读取 SoundBank 的包含项列表。",
+      "group": "soundbank",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bank_object_id": {
+            "type": "string",
+            "description": "SoundBank 对象 GUID"
+          }
+        },
+        "required": [
+          "bank_object_id"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "clear_bank_inclusions",
+      "description": "清空 SoundBank 的全部包含。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bank_object_id": {
+            "type": "string",
+            "description": "SoundBank 对象 GUID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：用户明确要求后传 true"
+          }
+        },
+        "required": [
+          "bank_object_id",
+          "confirmed"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "set_bank_inclusion",
+      "description": "设置或追加 SoundBank 包含；replace 为 True 时整批替换；inclusion 结构见 WAAPIClient()。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bank_object_id": {
+            "type": "string",
+            "description": "SoundBank 对象 GUID"
+          },
+          "inclusion": {
+            "type": "object",
+            "description": ""
+          },
+          "replace": {
+            "type": "boolean",
+            "description": ""
+          },
+          "inclusion_type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "包含类型数组（events/structures/media）"
+          }
+        },
+        "required": [
+          "bank_object_id",
+          "inclusion",
+          "replace"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "add_rtpc",
+      "description": "为目标对象追加一条 RTPC 曲线（控制点列表格式与 Wwise WAAPIClient() 一致）。",
+      "group": "rtpc",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_object_id": {
+            "type": "string",
+            "description": "目标对象 GUID"
+          },
+          "rtpc_object_id": {
+            "type": "string",
+            "description": "RTPC（GameParameter）对象 GUID"
+          },
+          "target_property": {
+            "type": "string",
+            "description": ""
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "RTPC 控制点数组"
+          }
+        },
+        "required": [
+          "target_object_id",
+          "rtpc_object_id",
+          "target_property",
+          "points"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "add_effect",
+      "description": "追加一个 Effect 槽，引用指定名称的 ShareSet。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "Wwise 对象 GUID"
+          },
+          "share_set_name": {
+            "type": "string",
+            "description": "效果器 ShareSet 名"
+          }
+        },
+        "required": [
+          "object_id",
+          "share_set_name"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "execute_ui_command",
+      "description": "执行 Wwise 内置 UI 命令名（command 字符串与 Wwise 命令系统一致）。",
+      "group": "command",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wwise 对象 GUID 数组"
+          },
+          "command": {
+            "type": "string",
+            "description": "Wwise UI 命令名"
+          }
+        },
+        "required": [
+          "object_ids",
+          "command"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "select_objects_in_wwise",
+      "description": "在工程浏览器中选中并 Inspect 指定对象。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wwise 对象 GUID 数组"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "bring_wwise_to_foreground",
+      "description": "将 Wwise 主窗口置于前台。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "begin_undo_group",
+      "description": "开始一组可撤销操作（action 为显示名称相关描述）。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "撤销组显示名称"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "end_undo_group",
+      "description": "结束撤销组。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "撤销组显示名称"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "undo",
+      "description": "撤销一步。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "redo",
+      "description": "重做一步。",
+      "group": "command",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "add_to_source_control",
+      "description": "将文件路径加入 Wwise 源码管理（add）。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      },
+      "output_schema": null,
+      "examples": [],
+      "reference": ""
+    },
+    {
+      "name": "media_size_stats",
+      "description": "统计对象列表子树下的媒体大小（媒体资源大小统计窗口的数据版）：每个根对象一行，给出流式/非流式源文件数、原始 wav 大小、平均压缩比、合计/内存/流式 wem 大小，并附合计行。mode='wwise' 用 Wwise 当前平台内部读取；mode='xml' 用给定的 SoundBanksInfo.xml。只读，不改工程。",
+      "group": "stats",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要统计的根对象 GUID（等价于 GUI 表格勾选的对象；会扫描其子树）"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "wwise",
+              "xml"
+            ],
+            "description": "数据源：wwise=Wwise 当前平台内部读取（默认）；xml=解析 SoundBanksInfo.xml"
+          },
+          "soundbanks_info_path": {
+            "type": "string",
+            "description": "mode=xml 时必填：SoundBanksInfo.xml 的绝对路径"
+          },
+          "language": {
+            "type": "string",
+            "description": "可选：只统计该语言（如 Chinese），不传统计全部语言"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "total": {
+            "type": "object"
+          },
+          "object_count": {
+            "type": "integer"
+          },
+          "node_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "统计对象子树的媒体大小",
+          "description": "按 Wwise 平台读取，返回 rows 与合计 total",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "mode": "wwise"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "media_duplicate_stats",
+      "description": "媒体查重（媒体查重窗口的数据版）：解析 SoundBanksInfo.xml，找出同一原始音频对应多个打包 wem 的重复组，返回每个重复组的同源 wem 数、引用 Event 数、额外包体大小与明细，以及整体汇总。只读文件统计，不改工程。",
+      "group": "stats",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "soundbanks_info_path": {
+            "type": "string",
+            "description": "SoundBanksInfo.xml 的绝对路径"
+          },
+          "project_root": {
+            "type": "string",
+            "description": "可选，Wwise 工程目录提示（当前实现不解析重复原因）"
+          }
+        },
+        "required": [
+          "soundbanks_info_path"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "summary": {
+            "type": "object"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "查媒体重复",
+          "description": "传入 SoundBanksInfo.xml，得到重复组列表",
+          "arguments": {
+            "soundbanks_info_path": "D:/Wwise/GeneratedSoundBanks/Windows/SoundBanksInfo.xml"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "event_media_stats",
+      "description": "EventMedia 映射统计（EventMedia 映射统计窗口的数据版）：按 SoundBanksInfo.xml 统计每个自动定义 Event Bank 的媒体数量与总大小。可选按名称过滤、按最小媒体数或最小大小筛选（任一命中保留）。只读文件统计。",
+      "group": "event",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "soundbanks_info_path": {
+            "type": "string",
+            "description": "SoundBanksInfo.xml 的绝对路径"
+          },
+          "name_filter": {
+            "type": "string",
+            "description": "可选，Event 名称过滤（子串）"
+          },
+          "min_media_count": {
+            "type": "integer",
+            "description": "可选：只保留媒体数大于该值的 Event"
+          },
+          "min_media_size_mb": {
+            "type": "number",
+            "description": "可选：只保留总大小大于该值（MB）的 Event"
+          },
+          "include_files": {
+            "type": "boolean",
+            "description": "可选，默认 false：为 true 时每个 Event 行额外带 files（每个 media 的 original_path / packed_path / wav_size_bytes / wem_size_bytes）与 wav_total_bytes / wem_total_bytes（对应 EventMedia 明细窗口）"
+          }
+        },
+        "required": [
+          "soundbanks_info_path"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "event_count": {
+            "type": "integer"
+          },
+          "media_file_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "统计 Event 的媒体数量",
+          "description": "从 SoundBanksInfo.xml 读出每个 Event 的媒体数和大小",
+          "arguments": {
+            "soundbanks_info_path": "D:/Wwise/GeneratedSoundBanks/Windows/SoundBanksInfo.xml"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "wem_format_stats",
+      "description": "WEM 格式统计（WEM 格式统计窗口的数据版）：递归扫描文件夹下所有 .wem，返回每个文件的大小、编码、声道、采样率、码率、时长、修改时间，以及总数/总大小/编码分布。只读文件统计。",
+      "group": "stats",
+      "mutating": false,
+      "needs_waapi": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "要扫描的文件夹绝对路径"
+          }
+        },
+        "required": [
+          "folder"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "total_size_bytes": {
+            "type": "integer"
+          },
+          "codec_counts": {
+            "type": "object"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "扫描 wem 目录",
+          "description": "统计文件夹下 wem 的格式与大小",
+          "arguments": {
+            "folder": "D:/Wwise/GeneratedSoundBanks/Windows"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "random_container_stats",
+      "description": "优化随机数量（优化随机数量窗口的数据版）：分析对象列表下 Random 模式的 Random Container，统计每个容器的子对象总数与各平台启用的子对象数量，并对照各平台允许数量标出 over_limit。只读分析，不修改工程。",
+      "group": "stats",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要分析的根对象 GUID（会扫描其子树里的 Random Container）"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选：只统计这些平台；不传用工程的全部平台"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "container_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "检查 Random Container 子对象数量",
+          "description": "返回每个随机容器在各平台的启用子对象数量与是否超限",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "loudness_report",
+      "description": "响度调整窗口的「一键分析」数据版：测量音频源文件的响度（RMS dBFS 或 LUFS，按 standard），并读取引用它的 Wwise 对象的对象链路/总线链路音量偏移，算出最终响度与状态（需提高/无需处理/需降低）。只读。",
+      "group": "audio_source",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wwise 对象 GUID 列表（会展开其子树里的 AudioFileSource）"
+          },
+          "file_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "也可直接传本地音频文件（wav）绝对路径列表"
+          },
+          "standard": {
+            "type": "string",
+            "enum": [
+              "rms",
+              "lufs"
+            ],
+            "description": "响度标准，默认 rms"
+          },
+          "target_loudness": {
+            "type": "number",
+            "description": "目标响度；省略用响度调整窗口保存的设置"
+          },
+          "tolerance": {
+            "type": "number",
+            "description": "宽容度（dB）；省略用窗口保存的设置"
+          },
+          "include_chain_detail": {
+            "type": "boolean",
+            "description": "可选，默认 false：为 true 时每行 gain_details 的每个引用对象额外带 object_chain / bus_chain（链路上逐级节点的 Volume、MakeupGain、OutputBusVolume、BusVolume 明细与每级小计，对应响度调整明细窗口）"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "target_loudness": {
+            "type": "number"
+          },
+          "tolerance": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "分析对象音频的响度",
+          "description": "返回每个音频的响度、链路增益、最终响度与状态",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "standard": "lufs"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "loudness_adjust",
+      "description": "响度调整窗口的「统一响度」：按目标响度与宽容度调整音频（最终响度口径：目标 − 对象/总线链路偏移）。默认 apply=false 只给调整方案；apply=true 才会改写源 wav（提升时按峰值 -1..1 限幅防削波，源格式保留）。会改源文件，apply=true 时必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wwise 对象 GUID 列表（会展开其子树里的 AudioFileSource）"
+          },
+          "file_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "也可直接传本地音频文件（wav）绝对路径列表"
+          },
+          "standard": {
+            "type": "string",
+            "enum": [
+              "rms",
+              "lufs"
+            ]
+          },
+          "target_loudness": {
+            "type": "number"
+          },
+          "tolerance": {
+            "type": "number"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "true 才真正改写文件；默认 false 仅返回方案"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "危险操作确认：apply=true 时必须传 true"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "string"
+          },
+          "target_loudness": {
+            "type": "number"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "统一响度（先看方案）",
+          "description": "apply=false 只返回每文件的计划增益，不改文件",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "target_loudness": -16,
+            "tolerance": 1
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "multi_language_compare",
+      "description": "多语言对比窗口的数据版：对输入的非 SFX Sound，找出每种语言实际在用的 AudioFileSource，测量裁剪后的响度与时长，按语言返回对比结果。只读。",
+      "group": "localization",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sound 对象 GUID 列表（非 SFX 的会被比较，SFX 的跳过）"
+          },
+          "standard": {
+            "type": "string",
+            "enum": [
+              "rms",
+              "lufs"
+            ]
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "比较多语言的响度/时长",
+          "description": "每个 Sound 一行，languages 下按语言给响度与时长",
+          "arguments": {
+            "object_ids": [
+              "{GUID}",
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "silence_trim_report",
+      "description": "静音裁剪窗口的「分析音频」数据版：分析音频头尾静音时长、静音占比、是否可裁剪与状态。只读。",
+      "group": "audio_source",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要分析的本地音频文件绝对路径列表"
+          },
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "也可传 Wwise 对象 GUID（会展开其 AudioFileSource 的源文件）"
+          },
+          "cut_threshold_db": {
+            "type": "number",
+            "description": "静音阈值（dB，默认用窗口保存的设置）"
+          },
+          "trim_head_threshold_ms": {
+            "type": "number",
+            "description": "头部静音超过该值才算可裁剪（毫秒）"
+          },
+          "trim_tail_threshold_ms": {
+            "type": "number",
+            "description": "尾部静音超过该值才算可裁剪（毫秒）"
+          },
+          "fade_in_ms": {
+            "type": "number",
+            "description": "裁剪后保留的淡入时长（毫秒）"
+          },
+          "fade_out_ms": {
+            "type": "number",
+            "description": "裁剪后保留的淡出时长（毫秒）"
+          },
+          "trim_head": {
+            "type": "boolean",
+            "description": "是否处理头部（默认 true）"
+          },
+          "trim_tail": {
+            "type": "boolean",
+            "description": "是否处理尾部（默认 true）"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "分析静音",
+          "description": "返回每个文件头/尾静音时长与能否裁剪",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "silence_trim_apply",
+      "description": "静音裁剪窗口的「开始裁剪」：mode=trim 裁剪 wav 源文件、mode=zero 把静音段置0不缩短时长、mode=wwise 只改 Wwise AudioFileSource 的 TrimBegin/TrimEnd/FadeIn/FadeOut（不动源文件）。默认 apply=false 只给方案；apply=true 执行，且必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要分析的本地音频文件绝对路径列表"
+          },
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "也可传 Wwise 对象 GUID（会展开其 AudioFileSource 的源文件）"
+          },
+          "cut_threshold_db": {
+            "type": "number",
+            "description": "静音阈值（dB，默认用窗口保存的设置）"
+          },
+          "trim_head_threshold_ms": {
+            "type": "number",
+            "description": "头部静音超过该值才算可裁剪（毫秒）"
+          },
+          "trim_tail_threshold_ms": {
+            "type": "number",
+            "description": "尾部静音超过该值才算可裁剪（毫秒）"
+          },
+          "fade_in_ms": {
+            "type": "number",
+            "description": "裁剪后保留的淡入时长（毫秒）"
+          },
+          "fade_out_ms": {
+            "type": "number",
+            "description": "裁剪后保留的淡出时长（毫秒）"
+          },
+          "trim_head": {
+            "type": "boolean",
+            "description": "是否处理头部（默认 true）"
+          },
+          "trim_tail": {
+            "type": "boolean",
+            "description": "是否处理尾部（默认 true）"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "trim",
+              "zero",
+              "wwise"
+            ],
+            "description": "处理方式，默认 trim"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "true 才真正执行；默认 false 仅返回方案"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "裁剪静音（预览）",
+          "description": "先不给 apply/confirmed 看方案，再 confirmed=true 执行",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "mode": "trim"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "sync_trim_report",
+      "description": "同步裁剪窗口的数据版：列出输入对象展开后的 AudioFileSource 及其裁剪属性（TrimBegin/TrimEnd/FadeIn/FadeOut/LoopBegin/LoopEnd）。只读。",
+      "group": "audio_source",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要展开的根对象 GUID（含其子树里的 AudioFileSource）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "查看裁剪信息",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "sync_trim_apply",
+      "description": "同步裁剪窗口的「使用此版本」：以指定的 AudioSource 为基准，把工程里同源文件（同一 originalRelativeFilePath）的所有 AudioSource 裁剪设置同步为它的值。默认 apply=false 只列会被影响的对象；apply=true 必须 confirmed=true。",
+      "group": "audio_source",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "description": "基准 AudioSource 的 GUID"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "true 才真正写回；默认 false"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source_id"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "target_ids": {
+            "type": "array"
+          },
+          "applied_count": {
+            "type": "integer"
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "查看同源对象",
+          "arguments": {
+            "source_id": "{GUID}"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "rename_objects_by_rule",
+      "description": "按 GUI「名称优化/大小写」菜单的规则批量重命名对象：rule=short（最简名）/ full（完整名）/ remove_prefix（去前缀）/ remove_suffix（去后缀）/ acronym（按约定缩写）/ lower / title / upper。修正类规则依赖工程规范配置。会修改对象名称。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要重命名的对象 GUID 列表"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "short",
+              "full",
+              "remove_prefix",
+              "remove_suffix",
+              "acronym",
+              "lower",
+              "title",
+              "upper"
+            ],
+            "description": "命名规则：short / full / remove_prefix / remove_suffix / acronym / lower / title / upper"
+          }
+        },
+        "required": [
+          "object_ids",
+          "rule"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "success_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "errors": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "把对象改成首字母大写",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "rule": "title"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "auto_update_notes_and_colors",
+      "description": "按工程规范更新对象的备注与颜色（GUI「按规范更新备注和颜色」）。默认同时更新备注+颜色；notes=False 只设色（原 auto_set_object_colors）；color=False, clear_stale_notes=False 只写引用备注（原 auto_add_reference_notes）。会修改对象属性。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要更新的对象 GUID 列表"
+          },
+          "notes": {
+            "type": "boolean",
+            "description": "默认 True：写引用备注"
+          },
+          "color": {
+            "type": "boolean",
+            "description": "默认 True：按约定设色"
+          },
+          "clear_stale_notes": {
+            "type": "boolean",
+            "description": "默认 True：清理不再匹配的旧备注；要保留请 false（旧 auto_add_reference_notes 行为）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "更新备注和颜色",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "mix_down_mix_fader",
+      "description": "把当前层的音量/音高/滤波器参数向下逐层传递并清零当前层（GUI「Fader 下传」）。会修改对象属性。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要处理的对象 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "Fader 下传",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "mix_volume_to_gain",
+      "description": "把对象的音量值并入增益并清零音量（GUI「音量并入增益」；Bus 类对象不处理）。会修改对象属性。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要处理的对象 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "音量并入增益",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "set_effect_slot_property",
+      "description": "设置对象 Effect 槽的 Render（效果器预渲染）或 Bypass（效果器旁通）开关（对应 GUI「开启/关闭效果器预渲染」「开启/关闭效果器旁通」）。会修改对象属性。",
+      "group": "mixing",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要处理的对象 GUID 列表"
+          },
+          "property_name": {
+            "type": "string",
+            "enum": [
+              "Render",
+              "Bypass"
+            ],
+            "description": "效果槽属性名：Render=预渲染，Bypass=旁通"
+          },
+          "value": {
+            "type": "boolean",
+            "description": "true=开启，false=关闭"
+          }
+        },
+        "required": [
+          "object_ids",
+          "property_name",
+          "value"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "property_name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "boolean"
+          },
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "开启效果器预渲染",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "property_name": "Render",
+            "value": true
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "group_as_random",
+      "description": "把同级对象自动归组为 Random/Sequence 容器（GUI「归组为随机容器」）。按 Sound 对象处理，会新建容器并移动对象，属于结构修改。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要归组的 Sound 对象 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "归组为随机容器",
+          "arguments": {
+            "object_ids": [
+              "{GUID}",
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "rename_random_children",
+      "description": "按工程命名规范重命名 Random/Sequence 容器下的子对象（编号规则，GUI「重命名随机容器子项」）。会修改子对象名称。",
+      "group": "container",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Random/Sequence Container 的 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "重命名随机容器子项",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "export_object_list",
+      "description": "导出对象列表（GUI「导出对象列表」的数据版）：按给定字段输出对象行，可写到 json/csv/txt 文件（单字段时 txt 不带表头）。不改工程。",
+      "group": "import_export",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要导出的对象 GUID 列表"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "id",
+                "name",
+                "type",
+                "path",
+                "notes"
+              ]
+            },
+            "description": "导出字段，默认 [name,type,path]"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "可选：写出文件路径（.csv / .json / .txt）"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv",
+              "txt"
+            ],
+            "description": "写出格式，省略按扩展名自动判断"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array"
+          },
+          "rows": {
+            "type": "array"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "file_path": {
+            "type": "string"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "导出对象列表到 csv",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "fields": [
+              "name",
+              "type",
+              "path"
+            ],
+            "file_path": "D:/out/objects.csv"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "import_object_list",
+      "description": "按 CSV 的「路径」列解析 Wwise 对象（GUI「导入对象列表」的数据版）：返回解析到的对象列表与未找到的路径。MCP 没有主窗口表格，这里只返回对象列表，不修改表格。只读。",
+      "group": "import_export",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "CSV 绝对路径（含「路径」列表头）"
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "从 CSV 读取对象路径",
+          "arguments": {
+            "file_path": "D:/out/objects.csv"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "dump_object_properties",
+      "description": "导出对象的全部属性与引用值为 JSON（GUI「导出全部属性」的数据版）：返回 {objects:[{id,name,type,path,properties}]}；传 file_path 时写入文件并只返回摘要。可按 only_writable=true 只保留可写属性。只读，不改工程。",
+      "group": "property",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要导出属性的对象 GUID 列表"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "可选：JSON 写出路径"
+          },
+          "only_writable": {
+            "type": "boolean",
+            "description": "可选：只保留可写属性（默认按 user_config 设置）"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "object_count": {
+            "type": "integer"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "written": {
+            "type": "boolean"
+          },
+          "payload": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "导出对象属性",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "file_path": "D:/out/props.json"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "dump_object_notes",
+      "description": "导出对象的备注为 JSON（GUI「导出备注」的数据版）：只返回备注非空的对象，格式 {对象路径: 备注文本}；传 file_path 时写出同格式 JSON。只读。",
+      "group": "property",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要导出备注的对象 GUID 列表"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "可选：JSON 写出路径"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "object_count": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": "object"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "written": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "导出备注",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "file_path": "D:/out/notes.json"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "import_object_notes",
+      "description": "把 {对象路径: 备注文本} 的 JSON 导入回 Wwise（GUI「导入备注」的数据版）：按路径查找对象并覆盖 Notes。传 notes 对象或 file_path 均可；会覆盖既有备注，必须 confirmed=true。",
+      "group": "property",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "object",
+            "description": "对象路径 -> 备注文本 的映射"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "或读取 JSON 文件（格式同上）"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "必须为 true"
+          }
+        },
+        "required": [
+          "confirmed"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "updated_count": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "array"
+          },
+          "missing": {
+            "type": "array"
+          },
+          "failed": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "导入备注",
+          "arguments": {
+            "file_path": "D:/out/notes.json",
+            "confirmed": true
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "export_all_events",
+      "description": "导出全部 Event 的播放目标清单（GUI「导出全部事件」的数据版）：返回每个 Event 及其目标对象列表，传 file_path 时写 CSV（无表头，首列 Event 名，其后为目标路径）。只读。",
+      "group": "event",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "可选：CSV 写出路径"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "array"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "written": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "导出事件目标表",
+          "arguments": {
+            "file_path": "D:/out/events.csv"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "build_event_bank_map",
+      "description": "生成事件与 Bank 的对应关系表（GUI「生成事件 Bank 映射」的数据版）：返回 {Event名: Bank名} 映射；传 file_path 时写 JSON。只读。",
+      "group": "event",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "可选：JSON 写出路径"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "event_bank_map": {
+            "type": "object"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "written": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "生成 Event→Bank 映射",
+          "arguments": {
+            "file_path": "D:/out/event_bank_map.json"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "convert_to_voice",
+      "description": "把 Sound 转为 Voice（GUI「转为 Voice」）：尝试把音频导入工程所有语言槽（保留原 SFX 子目录，缺失时复制 WAV 到语言目录），删除其他源并标记为 Voice。会修改工程内容与源文件引用。",
+      "group": "localization",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要转换的 Sound GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "转为 Voice",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "convert_to_sound",
+      "description": "把 Voice 转为普通 Sound（GUI「转为 Sound」）：保留参考语言的音频文件并转为 SFX，删除其他语言源并取消 Voice 标记。会修改工程内容。",
+      "group": "localization",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要转换的 Sound GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "转为 Sound",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "move_to_selection",
+      "description": "把对象移动到 Wwise 当前选中对象之下（GUI「移动到当前选中」）。MCP 用 get_selected_objects 取当时 Wwise 的选中对象。会改变对象层级。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要移动的对象 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "移到 Wwise 当前选中对象下",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "copy_from_selection",
+      "description": "把 Wwise 当前选中的对象复制到指定对象之下（GUI「从当前选中复制」）。会创建新对象。",
+      "group": "manipulation",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "作为父级的对象 GUID 列表"
+          }
+        },
+        "required": [
+          "object_ids"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "success_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "从 Wwise 当前选中复制到这些对象下",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "rename_by_table",
+      "description": "按表批量重命名（GUI「读表重命名」的数据版）：给 (旧名, 新名) 的表（CSV 前两列或 rows 数组），按 object_type 查对象。每行判定：新旧都存在（apply 时删旧）/仅存在旧的（apply 时重命名）/仅存在新的/都不存在。默认 apply=false 只分析；apply=true 会修改工程，必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "行表：[[旧名, 新名], ...]"
+          },
+          "csv_path": {
+            "type": "string",
+            "description": "也可给 CSV 文件路径（前两列为 旧名, 新名）"
+          },
+          "object_type": {
+            "type": "string",
+            "description": "对象类型，如 Event / Sound / AudioFileSource / SoundBank"
+          },
+          "exact_match": {
+            "type": "boolean",
+            "description": "是否名称完全匹配（默认 true）"
+          },
+          "has_header_row": {
+            "type": "boolean",
+            "description": "CSV 是否有表头行（默认 false）"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "true 才真正重命名/删除；默认 false 只分析"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "object_type": {
+            "type": "string"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "renamed_count": {
+            "type": "integer"
+          },
+          "deleted_count": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "array"
+          },
+          "errors": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "读表重命名（先分析）",
+          "arguments": {
+            "rows": [
+              [
+                "OldName",
+                "NewName"
+              ]
+            ],
+            "object_type": "Event"
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "template_replace",
+      "description": "模板批量替换（GUI「模板替换」的数据版）：把对象名里的 old_name 换成 new_name，并按 replace_type 做相应替换：structure=只改名；audio_source=Sound 改名并替换源 wav；event=Event 改名并把 Action Target 重指到新名字的对象；sound_bank=SoundBank 改名并重连包含项。会修改工程，必须 confirmed=true。",
+      "group": "convention",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要处理的对象 GUID 列表"
+          },
+          "old_name": {
+            "type": "string",
+            "description": "要被替换的名称片段"
+          },
+          "new_name": {
+            "type": "string",
+            "description": "替换为的新名称片段"
+          },
+          "replace_type": {
+            "type": "string",
+            "enum": [
+              "structure",
+              "audio_source",
+              "event",
+              "sound_bank"
+            ],
+            "description": "替换类型，默认 structure"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "必须为 true"
+          }
+        },
+        "required": [
+          "object_ids",
+          "old_name",
+          "new_name",
+          "confirmed"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "replace_type": {
+            "type": "string"
+          },
+          "changed_count": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "array"
+          },
+          "errors": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "模板替换名称",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "old_name": "Old",
+            "new_name": "New",
+            "replace_type": "structure",
+            "confirmed": true
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "bank_matrix_plan",
+      "description": "Bank 分配矩阵的规划（只读）：给二维矩阵（每列是候选词，按列做笛卡尔积），返回组合出的 Bank 名称列表；若工程设置为拆 Event/Media，则每个组合给 _Event / _Media 两个名字。",
+      "group": "soundbank",
+      "mutating": false,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "matrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "二维矩阵：matrix[行][列]，每列是候选词"
+          }
+        },
+        "required": [
+          "matrix"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "permutations": {
+            "type": "array"
+          },
+          "bank_names": {
+            "type": "array"
+          },
+          "split_event_media": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "看矩阵会生成哪些 Bank",
+          "arguments": {
+            "matrix": [
+              [
+                "BGM",
+                "SFX"
+              ],
+              [
+                "Chapter1",
+                "Chapter2"
+              ]
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "bank_matrix_create_banks",
+      "description": "按 Bank 分配矩阵批量创建 SoundBank（GUI「Bank 分配矩阵 → 创建 Bank」）。矩阵每列候选词做笛卡尔积得到 Bank 名；工程设置为拆分时生成 _Event / _Media 两个 Bank。必须 confirmed=true。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "matrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "matrix",
+          "confirmed"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "bank_names": {
+            "type": "array"
+          },
+          "created": {
+            "type": "array"
+          },
+          "created_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "按矩阵创建 Bank",
+          "arguments": {
+            "matrix": [
+              [
+                "BGM"
+              ],
+              [
+                "Chapter1"
+              ]
+            ],
+            "confirmed": true
+          }
+        }
+      ],
+      "reference": ""
+    },
+    {
+      "name": "bank_matrix_assign_media",
+      "description": "按 Bank 分配矩阵把对象子树里路径匹配的对象作为 media 加入对应 Bank（GUI「Bank 分配矩阵 → 分配 Media」）。默认 apply=false 只返回匹配计划；apply=true 会修改 Bank 包含，必须 confirmed=true。",
+      "group": "soundbank",
+      "mutating": true,
+      "needs_waapi": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要遍历的根对象 GUID 列表"
+          },
+          "matrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "true 才真正写入；默认 false"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "object_ids",
+          "matrix"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "type": "array"
+          },
+          "assignment_count": {
+            "type": "integer"
+          },
+          "apply": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "title": "分配媒体到矩阵 Bank（先看计划）",
+          "arguments": {
+            "object_ids": [
+              "{GUID}"
+            ],
+            "matrix": [
+              [
+                "BGM"
+              ],
+              [
+                "Chapter1"
+              ]
+            ]
+          }
+        }
+      ],
+      "reference": ""
+    }
+  ],
+  "notes": [
+    "parameters 是工具输入的 JSON Schema（OpenAI function-calling / MCP inputSchema 同源）。"
+  ]
+}

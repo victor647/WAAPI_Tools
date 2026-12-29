@@ -119,6 +119,19 @@ class WwiseObjectTable(TableFacade):
         self._properties_by_id: dict = {}
         self._prefetched_pages: set = set()
 
+    # 主窗口表格列宽：内容自适应，名称列默认最多 300px（手动拖宽可超过），路径列 Stretch 填满剩余宽度
+    def auto_set_column_width(self):
+        if not self.table_view:
+            return
+        from libraries.utils.qt_utils import auto_adjust_window_width
+        auto_adjust_window_width(
+            self.table_view,
+            resize_columns=True,
+            resize_window=False,
+            max_column_widths={NAME_COL: 300},
+            stretch_columns={PATH_COL},
+        )
+
     def _run_batch(
         self,
         objects: list,

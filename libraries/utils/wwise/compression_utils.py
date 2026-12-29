@@ -562,10 +562,12 @@ def analyze_auto_compression(
     else:
         conversions, missing_categories = resolve_category_conversions(default_conversion, categories)
         created_categories = set()
+    audio_sources = list(sources_by_id.values())
+    duration_by_source_id = read_source_durations(audio_sources)
     plans, summary = build_conversion_plans(
         list(targets_by_id.values()),
-        list(sources_by_id.values()),
-        read_source_durations(list(sources_by_id.values())),
+        audio_sources,
+        duration_by_source_id,
         short_threshold,
         long_threshold,
         conversions,
@@ -580,6 +582,9 @@ def analyze_auto_compression(
         "conversions": conversions,
         "missing_categories": missing_categories,
         "created_categories": created_categories,
+        # 明细查询用（auto_compression_plan 的 include_sources 参数 / 自动转码明细窗口）
+        "audio_sources": audio_sources,
+        "duration_by_source_id": duration_by_source_id,
     }
 
 

@@ -32,7 +32,6 @@
 - `api_key`：代理要求鉴权时填写。
 - `max_context_objects`：一次最多放进提示词的对象数，超出部分会提示用户先用筛选缩小范围。
 - `max_turns`：允许的最大对话往返轮数，防止模型陷入工具循环。
-- `enable_script_tool`：是否允许 AI 执行临时脚本（`run_wwise_script`），默认 `false`
   （IDE 调试器下可能不稳定）；在设置窗口的「AI 助手」页勾选开启。
 
 ---
@@ -59,6 +58,26 @@
 GUI 失败时明确说明并退回底层工具继续完成目标。不确定菜单功能时先 `gui_list_actions` 再用
 `gui_run_action` 触发。
 
+**核心方法：先把用户需求翻译成内部工具链（toolchain）**：每次先拆成有序步骤（每步 = 做什么 + 用哪个工具
+或界面动作），再按顺序调用工具；用户只是问「要怎么做」时，把这条 toolchain 写成中文操作指引输出
+（每一步对应界面动作 + 工具名）。提示词 `ai_assistant_prompt.md` 给出了示例与模板，例如：
+「把脚步声从 SwitchContainer 改成 VirtualFolder」→ `get_descendants_of_type(child_type="SwitchContainer")`
+→ `convert_to_type(target_type="Folder")`（界面叫 VirtualFolder）；「所有音乐加起来多大」→ 定位
+Interactive Music Hierarchy 根 → `set_table_objects` → `gui_open_window("media_size")` →
+`gui_click(btnAnalyze)` → `gui_read_table(tblMediaSize)`。
+
+**默认先出方案、确认后才执行**：新需求的第一轮由程序禁用工具（tools=[]），模型只能输出【工具链方案】并问
+「要按这个方案帮你执行吗？请回复「是」」；该轮对话会被保留，用户在输入框回复「是 / 好 / 可以 / 执行」
+后才真正按方案调用工具执行；否则只保留操作指引让用户手动操作。方案轮不消耗工具调用、也不会改工程。
+
+**软件内部 computer use（`gui_*`，主线程执行，不模拟系统鼠标键盘）**：
+`gui_list_windows`（有哪些可见窗口）/ `gui_inspect_window`（窗口里的控件 objectName、文本、enabled、
+checked、下拉选项）/ `gui_click`（点按钮）/ `gui_set_field`（设输入框、勾选、下拉、数值）/
+`gui_read_table`（读窗口里的结果表，含总计行）/ `gui_close_window`。可以用它们打开工具窗口 → 查控件 →
+点「分析」→ 读结果表。`gui_open_window` 新增了 media_size / sync_trim / loudness_adjustment /
+multi_language_compare / media_duplicate / event_media_stats / wem_format_stats / optimize_random_count /
+template_replace / advanced_find / advanced_filter 等窗口键。
+
 另外：模型上下文里的对象清单仍按 `max_context_objects` 截断（保护上下文），但**不限制可处理的对象数量**——
 工具参数支持 `object_ids: ["@table"]`（当前表格全部对象）与 `"@selection"`（Wwise 当前选中），
 聚合类工具（`find_objects_by_property` / `aggregate_tool_chain` / `count_tool_items` 等）在工具侧全量处理，
@@ -75,16 +94,17 @@ GUI 失败时明确说明并退回底层工具继续完成目标。不确定菜�
   mutating`，handler 返回 JSON 兼容值。
 - `libraries/wwise_tool_catalog.py`：MCP legacy 工具迁移后的中立实现（98 个，自动生成），
   随 `tool_registry` 一并注册；删除工具/改参数直接在注册表与其 schema 上维护。
-- AI 助手：`build_tool_schemas()` 先取注册表工具，再拼本地过渡工具；执行时优先走
+- AI 助手：`build_tool_schemas()` 先取注册表工具，再拼 AI 专属本地工具；执行时优先走
   `tool_registry.execute_tool()`，结构化结果统一转文本回传模型。因此 **MCP 能用的工具
-  AI 助手全部能用**（注册表全部工具 + 少量 AI 专用封装与界面桥工具）。
+  AI 助手全部能用**（注册表全部工具 + 少量 AI 专用工具：表格/结果读写与 `gui_*` 界面桥）。
 - MCP：`waapi_mcp/registry_mcp_tools.py` 按注册表批量生成 `@mcp.tool`（同源同名），
   在 `waapi_mcp/server.py` 中随服务启动注册。
 - 手动工具（GUI 菜单/表格操作）：仍直接调用 `*_utils`，注册表 handler 内部复用的就是
   同一批封装，无需改动。
 
-说明：旧的两份手写 MCP 工具文件已删除并迁入注册表；AI 侧只保留注册表未覆盖的少量封装
-（如 `rename_case`、`set_table_objects`、`read_result_file`）与界面桥工具（`gui_*`），不参与 MCP。
+说明：旧的两份手写 MCP 工具文件已删除并迁入注册表；AI 侧只保留 AI 专属工具——表格/结果读写
+（`set_table_objects`、`read_result_file`、`group_result_file`）与界面桥工具（`gui_*`），不参与 MCP。
+历史上 AI 本地与注册表重复的工具（如 `rename_case`、`set_notes`、`delete_objects` 等）已清理，统一走注册表名。
 
 下表面向开发者，列明每个工具最终复用了哪个 `waapi_utils` / `common_utils` /
 `event_utils` 函数：
@@ -93,32 +113,36 @@ GUI 失败时明确说明并退回底层工具继续完成目标。不确定菜�
 | --- | --- | --- |
 | 查一下这些对象的备注 / 是否启用 | `get_objects_info` | `WwiseObject.from_id` → `waapi_utils.get_full_info_from_obj_id`；`common_utils.get_object_notes`；`common_utils.is_object_included` |
 | 查看对象下有哪些音频源 / 源文件路径 | `get_audio_sources` | `waapi_utils.get_descendants_of_type(..., AudioSource)`（Event 用 `event_utils.get_event_targets` 展开）+ `audio_source_utils.get_source_file_path` |
-| 统计这些对象的音频资源总大小 | `calculate_audio_source_size` | `waapi_utils.get_descendants_of_type(..., AudioSource)`（Event 展开播放目标）+ `audio_source_utils.get_source_file_path` + `os.path.getsize`（按路径去重） |
+| 统计这些对象的音频资源总大小 | `media_size_stats` | 统计子树下 AudioFileSource 的 wav / wem 大小（mode=wwise 或 xml）；替代原 calculate_audio_source_size |
 | 列出对象下有哪些子级 / 后代 | `get_children` | `waapi_utils.get_child_objects(..., include_descendants)` |
 | 查找对象下某类型的全部后代（如所有 Sound / Event） | `get_descendants_of_type` | `waapi_utils.get_descendants_of_type`（Wwise 侧 WAQL 按类型过滤） |
 | 统计任意列表工具返回的条数 | `count_tool_items` | 调用目标工具后对结果列表计数（自动识别 items/objects/data 等） |
 | 按列表项字段分组计数 / 有多少分组超过 N 个 | `group_tool_items` | 调用目标工具 + 按字段分组计数，`min_count` 返回 matched_count |
 | 多步链式统计（先取 A，再统计每个 A 下 B 的数量） | `aggregate_tool_chain` | 顺序执行 `steps`，自动把上一步 id 注入下一步 `object_ids`，末步按 `group_by` 分组（`min_count` 返回 matched_count） |
-| 复杂组合逻辑（多级遍历 / 聚合统计 / 批量改） | `run_wwise_script` | 进程内 `exec` 受限脚本（注入 `waapi_utils` 等模块 + `tools_api`/`help()` 清单，循环/超时预算用 AST 注入，不与 IDE 调试器冲突），需 `confirmed=true`，由 AI 层包撤销组 |
 | 把结果发送到主界面表格 | `set_table_objects` | AI 助手专用：通过 sink 回调**替换** `gv.active_objects`（`append=true` 时追加）并刷新表格（MCP 环境不可用） |
-| 用界面按钮/菜单完成操作 | `gui_*` 系列 | AI 助手专用：通过主线程 GUI 桥调用 `MainWindow` 上与按钮/菜单相同的方法（`get_selected_objects` / `find_children` / `find_parent` / `apply_table_filter` / `open_property_query_window` / 任意 QAction），不模拟鼠标点击 |
+| 用界面按钮/菜单完成操作 | `gui_*` 系列 | AI 助手专用：通过主线程 GUI 桥调用 `MainWindow` 上与按钮/菜单相同的方法（`get_selected_objects` / `find_children` / `find_parent` / `apply_table_filter` / `open_property_query_dialog` / 任意 QAction），不模拟鼠标点击 |
 | 发现并使用菜单功能 | `gui_list_actions` / `gui_run_action` | 遍历 `QAction` 返回 `objectName/名称/是否可用/使用说明`（说明取自 `data/action_help.py`），再用 `gui_run_action` 按 objectName 触发；无需为每个菜单项单独写工具 |
-| 按属性筛选子对象（如 Volume ≠ 0） | `find_objects_by_property` | `waapi_utils.get_child_objects(..., include_descendants=True)`（或 `get_descendants_of_type`）+ `waapi_utils.get_object_properties(obj, [属性])`，与 `windows/property_query_window.py` 同口径：某类型首次读不到该属性即跳过该类型，并在 `types_without_property` 中汇报 |
-| 查询哪些对象引用它 / 被谁使用 | `get_references` | `waapi_utils.get_object_references` |
-| 统计其中有多少被 Event 引用 | `check_event_references` | `event_utils.has_event_reference`（引用含 EventAction 即算） |
-| 全部改成小写 / 大写 / 首字母大写 | `rename_case` | `common_utils.rename_to_lower_case` / `rename_to_upper_case` / `rename_to_title_case`（内部走 `waapi_utils.rename_object`） |
-| 前缀换成缩写 / 按工程缩写重命名 | `rename_with_acronym` | `common_utils.rename_with_acronym` |
+| 查看当前窗口的控件 / 按钮 | `gui_list_windows` → `gui_inspect_window` | AI 助手专用：主线程 GUI 桥枚举 `QApplication.topLevelWidgets()` 的可见窗口，再返回控件 objectName / 类型 / 文本 / 勾选 / enabled / 下拉选项 |
+| 点窗口里的按钮（如「分析」） | `gui_click` | 按 objectName 在目标窗口里找 `QAbstractButton` 并调用 `.click()`，等同用户手动点按钮；不模拟系统鼠标键盘 |
+| 设窗口输入框 / 勾选 / 下拉 / 数值 | `gui_set_field` | `QLineEdit.setText` / `QAbstractButton.setChecked` / `QComboBox.setCurrentIndex` / `QSpinBox.setValue` 等 |
+| 读窗口里的结果表 | `gui_read_table` | 读 `QTableWidget` / `QTableView` 的列名和行文本，支持 offset/limit 分页 |
+| 关闭窗口 | `gui_close_window` | 调窗口 `.close()`；主窗口不可关闭 |
+| 按属性筛选子对象（如 Volume ≠ 0） | `find_objects_by_property` | `waapi_utils.get_child_objects(..., include_descendants=True)`（或 `get_descendants_of_type`）+ `waapi_utils.get_object_properties(obj, [属性])`，与 `windows/property_query_dialog.py` 同口径：某类型首次读不到该属性即跳过该类型，并在 `types_without_property` 中汇报 |
+| 查询哪些对象引用它 / 被谁使用 | `get_object_references` | `waapi_utils.get_object_references` |
+| 统计其中有多少被 Event 引用 | `get_object_references` | 传 `include_event_flag=true` 时返回 referenced_by_event / referenced_by_event_count（`event_utils.has_event_reference` 口径） |
+| 全部改成小写 / 大写 / 首字母大写 | `rename_objects_by_rule`（rule=lower/title/upper） | `common_utils.rename_to_lower_case` / `rename_to_upper_case` / `rename_to_title_case`（内部走 `waapi_utils.rename_object`） |
+| 前缀换成缩写 / 按工程缩写重命名 | `rename_objects_by_rule`（rule=acronym） | `common_utils.rename_with_acronym` |
 | 把这个改名为 xxx | `rename_object` | `waapi_utils.rename_object` |
-| 去掉开头 / 前缀 `XX_` | `remove_name_prefix` | `common_utils.remove_name_prefix` |
-| 去掉末尾 / 后缀 `_XX` | `remove_name_suffix` | `common_utils.remove_name_suffix` |
-| 给对象写备注 | `set_notes` | `waapi_utils.set_object_notes` |
-| 启用 / 停用这些对象 | `set_inclusion` | `common_utils.set_object_inclusion`（内部走 `waapi_utils.set_object_property(..., 'Inclusion')`） |
+| 去掉开头 / 前缀 `XX_` | `rename_objects_by_rule`（rule=remove_prefix） | `common_utils.remove_name_prefix` |
+| 去掉末尾 / 后缀 `_XX` | `rename_objects_by_rule`（rule=remove_suffix） | `common_utils.remove_name_suffix` |
+| 给对象写备注 | `set_object_notes` | `waapi_utils.set_object_notes` |
+| 启用 / 停用这些对象 | `set_object_inclusion` | `common_utils.set_object_inclusion`（内部走 `waapi_utils.set_object_property(..., 'Inclusion')`） |
 | 包一层 ActorMixer / 建个父级 | `create_parent` | `common_utils.create_parent`（内部走 `waapi_utils.create_child_object` / `move_object` / `rename_object`） |
-| 转成别的容器类型 | `convert_type` | `common_utils.convert_to_type` |
+| 转成别的容器类型 | `convert_to_type` | `common_utils.convert_to_type` |
 | 把下划线分段拆成子文件夹 | `split_underscore_to_folder` | `common_utils.split_underscore_to_folder` |
-| 按规范更新备注和颜色 | `update_notes_and_color` | `common_utils.update_notes_and_color` |
+| 按规范更新备注和颜色 | `auto_update_notes_and_colors` | `common_utils.update_notes_and_color` |
 | 创建 / 更新 Play Event | `create_play_event` | `event_utils.create_play_event` |
-| 删除对象（需明确确认） | `delete_objects` | `waapi_utils.delete_object` |
+| 删除对象（需明确确认） | `delete_object` | `waapi_utils.delete_object` |
 | 在 Wwise 里选中查看 | `select_objects_in_wwise` | `waapi_utils.select_objects_in_wwise` |
 
 > 说明：AI 层不直接触碰 `WAAPIClient`；所有对象操作都通过 `libraries.utils.wwise`
@@ -144,7 +168,7 @@ GUI 失败时明确说明并退回底层工具继续完成目标。不确定菜�
 ## 4. 当前边界与注意事项
 
 - AI 只能操作**发送时表格里可见的对象**（`get_visible_objects()`）；隐藏行不会交给 AI。
-- `convert_type` / `delete_objects` 会改变或移除 GUID：任务结束后表格会自动刷新，
+- `convert_to_type` / `delete_object` 会改变或移除 GUID：任务结束后表格会自动刷新，
   被删除或转换的对象会从列表移除，必要时重新在 Wwise 中获取。
 - 已开放：对象查询（子级/后代/引用/属性）、统计与分组、属性筛选、批量修改、结果落盘读写、
   界面操作（`gui_*`）。尚未开放的主要是迁移类导入（FMOD / 截图）与全工程破坏性操作

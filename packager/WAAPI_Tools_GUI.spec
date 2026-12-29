@@ -30,6 +30,7 @@ qt_material_datas, qt_material_binaries, qt_material_hidden = _safe_collect("qt_
 datas = [
     (os.path.join(root, "material.css"), "."),
     (os.path.join(root, "ai_assistant_prompt.md"), "."),
+    (os.path.join(root, "skills"), "skills"),
 ] + qt_material_datas
 # 打包只带「默认值模板」，不要用仓库根目录的配置：
 # 否则开发机上的临时设置（主题/窗口尺寸/AI 模型/工程规范调整）会变成新用户的默认值。

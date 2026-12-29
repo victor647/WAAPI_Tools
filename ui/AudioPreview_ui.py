@@ -23,16 +23,16 @@ from libraries.widgets.loudness_meter_widget import LoudnessMeterWidget
 from libraries.widgets.waveform_widget import WaveformWidget
 
 class Ui_AudioPreview(object):
-    def setupUi(self, AudioPreviewWindow):
-        if not AudioPreviewWindow.objectName():
-            AudioPreviewWindow.setObjectName(u"AudioPreviewWindow")
-        AudioPreviewWindow.resize(760, 280)
-        AudioPreviewWindow.setMinimumSize(QSize(760, 280))
-        self.verticalLayout = QVBoxLayout(AudioPreviewWindow)
+    def setupUi(self, AudioPreviewDialog):
+        if not AudioPreviewDialog.objectName():
+            AudioPreviewDialog.setObjectName(u"AudioPreviewDialog")
+        AudioPreviewDialog.resize(760, 280)
+        AudioPreviewDialog.setMinimumSize(QSize(760, 280))
+        self.verticalLayout = QVBoxLayout(AudioPreviewDialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.controlsInfoRow = QHBoxLayout()
         self.controlsInfoRow.setObjectName(u"controlsInfoRow")
-        self.lblInfo = QLabel(AudioPreviewWindow)
+        self.lblInfo = QLabel(AudioPreviewDialog)
         self.lblInfo.setObjectName(u"lblInfo")
 
         self.controlsInfoRow.addWidget(self.lblInfo)
@@ -42,7 +42,7 @@ class Ui_AudioPreview(object):
 
         self.controlsFileInfoRow = QHBoxLayout()
         self.controlsFileInfoRow.setObjectName(u"controlsFileInfoRow")
-        self.lblFileDetails = QLabel(AudioPreviewWindow)
+        self.lblFileDetails = QLabel(AudioPreviewDialog)
         self.lblFileDetails.setObjectName(u"lblFileDetails")
 
         self.controlsFileInfoRow.addWidget(self.lblFileDetails)
@@ -60,44 +60,44 @@ class Ui_AudioPreview(object):
 
         self.controlsRow.addItem(self.infoSpacer)
 
-        self.lblDisplayMode = QLabel(AudioPreviewWindow)
+        self.lblDisplayMode = QLabel(AudioPreviewDialog)
         self.lblDisplayMode.setObjectName(u"lblDisplayMode")
 
         self.controlsRow.addWidget(self.lblDisplayMode)
 
-        self.cbbDisplayMode = QComboBox(AudioPreviewWindow)
+        self.cbbDisplayMode = QComboBox(AudioPreviewDialog)
         self.cbbDisplayMode.addItem("")
         self.cbbDisplayMode.addItem("")
         self.cbbDisplayMode.setObjectName(u"cbbDisplayMode")
 
         self.controlsRow.addWidget(self.cbbDisplayMode)
 
-        self.chkLoop = QCheckBox(AudioPreviewWindow)
+        self.chkLoop = QCheckBox(AudioPreviewDialog)
         self.chkLoop.setObjectName(u"chkLoop")
 
         self.controlsRow.addWidget(self.chkLoop)
 
-        self.btnPlay = QPushButton(AudioPreviewWindow)
+        self.btnPlay = QPushButton(AudioPreviewDialog)
         self.btnPlay.setObjectName(u"btnPlay")
 
         self.controlsRow.addWidget(self.btnPlay)
 
-        self.btnStop = QPushButton(AudioPreviewWindow)
+        self.btnStop = QPushButton(AudioPreviewDialog)
         self.btnStop.setObjectName(u"btnStop")
 
         self.controlsRow.addWidget(self.btnStop)
 
-        self.btnOpenFolder = QPushButton(AudioPreviewWindow)
+        self.btnOpenFolder = QPushButton(AudioPreviewDialog)
         self.btnOpenFolder.setObjectName(u"btnOpenFolder")
 
         self.controlsRow.addWidget(self.btnOpenFolder)
 
-        self.btnZoomOut = QPushButton(AudioPreviewWindow)
+        self.btnZoomOut = QPushButton(AudioPreviewDialog)
         self.btnZoomOut.setObjectName(u"btnZoomOut")
 
         self.controlsRow.addWidget(self.btnZoomOut)
 
-        self.btnZoomIn = QPushButton(AudioPreviewWindow)
+        self.btnZoomIn = QPushButton(AudioPreviewDialog)
         self.btnZoomIn.setObjectName(u"btnZoomIn")
 
         self.controlsRow.addWidget(self.btnZoomIn)
@@ -107,7 +107,7 @@ class Ui_AudioPreview(object):
 
         self.waveformRow = QHBoxLayout()
         self.waveformRow.setObjectName(u"waveformRow")
-        self.waveform = WaveformWidget(AudioPreviewWindow)
+        self.waveform = WaveformWidget(AudioPreviewDialog)
         self.waveform.setObjectName(u"waveform")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         sizePolicy.setHorizontalStretch(0)
@@ -118,7 +118,7 @@ class Ui_AudioPreview(object):
 
         self.waveformRow.addWidget(self.waveform)
 
-        self.loudnessMeter = LoudnessMeterWidget(AudioPreviewWindow)
+        self.loudnessMeter = LoudnessMeterWidget(AudioPreviewDialog)
         self.loudnessMeter.setObjectName(u"loudnessMeter")
         sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         sizePolicy1.setHorizontalStretch(0)
@@ -133,13 +133,13 @@ class Ui_AudioPreview(object):
         self.verticalLayout.addLayout(self.waveformRow)
 
 
-        self.retranslateUi(AudioPreviewWindow)
+        self.retranslateUi(AudioPreviewDialog)
 
-        QMetaObject.connectSlotsByName(AudioPreviewWindow)
+        QMetaObject.connectSlotsByName(AudioPreviewDialog)
     # setupUi
 
-    def retranslateUi(self, AudioPreviewWindow):
-        AudioPreviewWindow.setWindowTitle(QCoreApplication.translate("AudioPreview", u"\u97f3\u9891\u9884\u89c8", None))
+    def retranslateUi(self, AudioPreviewDialog):
+        AudioPreviewDialog.setWindowTitle(QCoreApplication.translate("AudioPreview", u"\u97f3\u9891\u9884\u89c8", None))
         self.lblInfo.setText("")
         self.lblFileDetails.setText("")
         self.lblDisplayMode.setText(QCoreApplication.translate("AudioPreview", u"\u663e\u793a", None))

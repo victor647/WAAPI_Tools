@@ -60,9 +60,27 @@ def main() -> int:
     print(f"\n>>> {' '.join(cmd)}\n", flush=True)
     subprocess.run(cmd, cwd=ROOT, check=True)
     out = DISTPATH / "WaapiMCP"
+    _copy_mcp_schema(out)
     print("\nDone.", flush=True)
     print(f"  产出: {out}", flush=True)
     return 0
+
+
+def _copy_mcp_schema(out_dir: Path) -> Path:
+    # 仓库根目录的 mcp_tools_schema.json 是唯一源文件（用 python -m waapi_mcp.schema_export 生成）；
+    # 打包时原样复制到 exe 同级，publish_merged.py 再复制到发布目录
+    import shutil
+
+    schema_src = ROOT / "mcp_tools_schema.json"
+    if not schema_src.is_file():
+        raise FileNotFoundError(
+            f"未找到 MCP 工具 schema 源文件：{schema_src}\n"
+            "请先在仓库根目录运行：python -m waapi_mcp.schema_export --out mcp_tools_schema.json"
+        )
+    dst = out_dir / schema_src.name
+    shutil.copy2(schema_src, dst)
+    print(f"已复制 MCP 工具 schema: {schema_src} -> {dst}", flush=True)
+    return dst
 
 
 if __name__ == "__main__":

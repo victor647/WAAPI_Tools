@@ -221,9 +221,10 @@ def get_objects_by_ids(obj_ids: list) -> list[WwiseObject]:
     return _dict_list_to_wobjs(WAAPIClient().get_objects_by_ids(list(obj_ids or [])))
 
 
-def query_waql(waql: str, return_fields: list = None) -> list:
+def query_waql(waql: str, return_fields: list = None, platform: str = None, language: str = None) -> list:
     # 通用只读查询：返回原始 dict（可能包含自定义返回表达式字段），不包装成 WwiseObject
-    return WAAPIClient().get_objects_by_waql(waql, return_fields)
+    return WAAPIClient().get_objects_by_waql(
+        waql, return_fields, platform=platform, language=language)
 
 
 def find_object_by_path(path: str) -> WwiseObject:

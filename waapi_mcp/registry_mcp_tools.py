@@ -55,7 +55,7 @@ def _build_mcp_function(spec: tool_registry.ToolSpec):
         "_handler": spec.handler,
         "WAAPIClient": WAAPIClient,
     }
-    # 纯文件/注册表类工具不强制连接 Wwise（例如 read_work_unit / get_guidelines）
+    # 纯文件/注册表类工具不强制连接 Wwise（例如 get_guidelines）
     connect_line = "    WAAPIClient().connect()\n" if spec.needs_waapi else ""
     code = (
         f"def _tool({signature}):\n"
@@ -70,8 +70,75 @@ def _build_mcp_function(spec: tool_registry.ToolSpec):
     return fn
 
 
-# 脚本工具默认关闭（与设置窗口的 ai.enable_script_tool 保持一致）
-for _spec in tool_registry.list_tools():
-    if _spec.name == "run_wwise_script" and not user_config.get_ai_enable_script_tool():
-        continue
-    mcp.tool(name=_spec.name, description=_spec.description)(_build_mcp_function(_spec))
+# —— 按对象类型分组懒加载（与 GUI AI 助手同一套 tool_registry 分组）——
+# 启动只注册 core 分组（通用工具 + 元工具），其余分组等 load_tools(group=...) 时再动态 add_tool，
+# 避免一次把 170+ 个工具的 schema 塞进每个会话的上下文。
+_registered_tool_names: set[str] = set()
+
+
+def _allowed_for_mcp(spec: tool_registry.ToolSpec) -> bool:
+    return True
+
+
+def _register_spec(spec: tool_registry.ToolSpec) -> bool:
+    if spec.name in _registered_tool_names or not _allowed_for_mcp(spec):
+        return False
+    mcp.tool(name=spec.name, description=spec.description)(_build_mcp_function(spec))
+    _registered_tool_names.add(spec.name)
+    return True
+
+
+def register_group(group: str) -> list[str]:
+    # 把某个分组的工具动态加入当前 MCP 服务的工具表（已注册的跳过）
+    names: list[str] = []
+    for spec in tool_registry.grouped_tool_specs({group}):
+        if spec.group != group:
+            continue
+        if _register_spec(spec):
+            names.append(spec.name)
+    return names
+
+
+_original_load_tools_handler = tool_registry.get_tool("load_tools").handler
+
+
+def _mcp_load_tools_sync(args: dict) -> dict:
+    # 调原 load_tools 逻辑（记 _active_groups）后，把该组工具实际注册进 FastMCP
+    result = _original_load_tools_handler(args)
+    group = str(result.get("group") or "")
+    if result.get("activated") and group:
+        added = register_group(group)
+        result["registered_in_mcp"] = added
+        result["hint"] = (
+            "这些工具已加入本 MCP 会话的工具列表，可直接调用；"
+            "不确定参数时用 get_tool_schema / get_tool_examples。"
+        )
+    return result
+
+
+async def _mcp_load_tools_tool(group: str) -> dict:
+    # load_tools 的 MCP 版（async：注册完工具后给客户端发 tools/list_changed 通知）
+    result = _mcp_load_tools_sync({"group": group})
+    if result.get("activated"):
+        try:
+            from fastmcp.server.dependencies import get_context
+            from mcp.types import ToolListChangedNotification
+            ctx = get_context()
+            await ctx.send_notification(ToolListChangedNotification())
+        except Exception:
+            # 通知发不出去也不影响：工具已注册，客户端下次 tools/list 能看到
+            pass
+    return result
+
+
+def _register_initial_tools() -> None:
+    # 常驻只有 core（通用对象读写 + get_guidelines / get_tool_schema / list_tool_groups / load_tools ...）
+    for spec in tool_registry.grouped_tool_specs(set()):
+        if spec.name == "load_tools":
+            mcp.tool(name=spec.name, description=spec.description)(_mcp_load_tools_tool)
+            _registered_tool_names.add(spec.name)
+            continue
+        _register_spec(spec)
+
+
+_register_initial_tools()

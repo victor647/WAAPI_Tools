@@ -104,6 +104,8 @@ DEFAULT_CONFIG = {
         "find_child_types": ["AudioFileSource"],
         # 「找属性」下拉框上次选择的属性名
         "find_property": "Attenuation",
+        # 高级查找窗口 WAQL 输入框上次的内容
+        "waql_query": "",
     },
     "appearance": {
         # qt_material 主题（themes/*.xml 文件名）
@@ -749,3 +751,14 @@ def save_version_control_config(vcs_config: dict) -> bool:
     except OSError as e:
         Logger().error(f"写入版本控制配置失败：{path} ({e})")
         return False
+
+
+# 所有需要 SoundBanksInfo.xml 的窗口共用的上次文件路径
+def get_soundbanks_info_path() -> str:
+    return str(load_config().get("soundbanks_info_path", "") or "").strip()
+
+
+def set_soundbanks_info_path(file_path: str) -> None:
+    config = load_config()
+    config["soundbanks_info_path"] = str(file_path or "").strip()
+    save_config(config)

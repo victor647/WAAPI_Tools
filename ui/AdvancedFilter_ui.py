@@ -20,29 +20,29 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QGroupBox,
     QWidget)
 
 class Ui_AdvancedFilter(object):
-    def setupUi(self, AdvancedFilterWindow):
-        if not AdvancedFilterWindow.objectName():
-            AdvancedFilterWindow.setObjectName(u"AdvancedFilterWindow")
-        AdvancedFilterWindow.resize(340, 200)
-        AdvancedFilterWindow.setMinimumSize(QSize(340, 0))
-        self.verticalLayout = QVBoxLayout(AdvancedFilterWindow)
+    def setupUi(self, AdvancedFilterDialog):
+        if not AdvancedFilterDialog.objectName():
+            AdvancedFilterDialog.setObjectName(u"AdvancedFilterDialog")
+        AdvancedFilterDialog.resize(340, 200)
+        AdvancedFilterDialog.setMinimumSize(QSize(340, 0))
+        self.verticalLayout = QVBoxLayout(AdvancedFilterDialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.cbxCaseSensitive = QCheckBox(AdvancedFilterWindow)
+        self.cbxCaseSensitive = QCheckBox(AdvancedFilterDialog)
         self.cbxCaseSensitive.setObjectName(u"cbxCaseSensitive")
 
         self.verticalLayout.addWidget(self.cbxCaseSensitive)
 
-        self.cbxOnlyIncluded = QCheckBox(AdvancedFilterWindow)
+        self.cbxOnlyIncluded = QCheckBox(AdvancedFilterDialog)
         self.cbxOnlyIncluded.setObjectName(u"cbxOnlyIncluded")
 
         self.verticalLayout.addWidget(self.cbxOnlyIncluded)
 
-        self.cbxOnlyInUse = QCheckBox(AdvancedFilterWindow)
+        self.cbxOnlyInUse = QCheckBox(AdvancedFilterDialog)
         self.cbxOnlyInUse.setObjectName(u"cbxOnlyInUse")
 
         self.verticalLayout.addWidget(self.cbxOnlyInUse)
 
-        self.grpEventFilter = QGroupBox(AdvancedFilterWindow)
+        self.grpEventFilter = QGroupBox(AdvancedFilterDialog)
         self.grpEventFilter.setObjectName(u"grpEventFilter")
         self.horizontalLayout = QHBoxLayout(self.grpEventFilter)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
@@ -65,7 +65,7 @@ class Ui_AdvancedFilter(object):
 
         self.verticalLayout.addWidget(self.grpEventFilter)
 
-        self.grpLanguageFilter = QGroupBox(AdvancedFilterWindow)
+        self.grpLanguageFilter = QGroupBox(AdvancedFilterDialog)
         self.grpLanguageFilter.setObjectName(u"grpLanguageFilter")
         self.horizontalLayout_2 = QHBoxLayout(self.grpLanguageFilter)
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
@@ -84,13 +84,13 @@ class Ui_AdvancedFilter(object):
         self.verticalLayout.addWidget(self.grpLanguageFilter)
 
 
-        self.retranslateUi(AdvancedFilterWindow)
+        self.retranslateUi(AdvancedFilterDialog)
 
-        QMetaObject.connectSlotsByName(AdvancedFilterWindow)
+        QMetaObject.connectSlotsByName(AdvancedFilterDialog)
     # setupUi
 
-    def retranslateUi(self, AdvancedFilterWindow):
-        AdvancedFilterWindow.setWindowTitle(QCoreApplication.translate("AdvancedFilter", u"\u9ad8\u7ea7\u7b5b\u9009", None))
+    def retranslateUi(self, AdvancedFilterDialog):
+        AdvancedFilterDialog.setWindowTitle(QCoreApplication.translate("AdvancedFilter", u"\u9ad8\u7ea7\u7b5b\u9009", None))
         self.cbxCaseSensitive.setText(QCoreApplication.translate("AdvancedFilter", u"\u533a\u5206\u5927\u5c0f\u5199", None))
         self.cbxOnlyIncluded.setText(QCoreApplication.translate("AdvancedFilter", u"\u4ec5\u663e\u793a\u542f\u7528\u5bf9\u8c61", None))
         self.cbxOnlyInUse.setText(QCoreApplication.translate("AdvancedFilter", u"\u53ea\u663e\u793a\u5728\u7528\u8d44\u6e90", None))

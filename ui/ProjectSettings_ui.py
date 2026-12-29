@@ -25,13 +25,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 from libraries.widgets.map_edit_widget import MapEdit
 
 class Ui_ProjectSettings(object):
-    def setupUi(self, ProjectSettingsWindow):
-        if not ProjectSettingsWindow.objectName():
-            ProjectSettingsWindow.setObjectName(u"ProjectSettingsWindow")
-        ProjectSettingsWindow.resize(820, 640)
-        self.verticalLayout = QVBoxLayout(ProjectSettingsWindow)
+    def setupUi(self, ProjectSettingsDialog):
+        if not ProjectSettingsDialog.objectName():
+            ProjectSettingsDialog.setObjectName(u"ProjectSettingsDialog")
+        ProjectSettingsDialog.resize(820, 640)
+        self.verticalLayout = QVBoxLayout(ProjectSettingsDialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.tabWidget = QTabWidget(ProjectSettingsWindow)
+        self.tabWidget = QTabWidget(ProjectSettingsDialog)
         self.tabWidget.setObjectName(u"tabWidget")
         self.tabNaming = QWidget()
         self.tabNaming.setObjectName(u"tabNaming")
@@ -850,12 +850,12 @@ class Ui_ProjectSettings(object):
 
         self.buttonRow.addItem(self.buttonSpacer)
 
-        self.btnSave = QPushButton(ProjectSettingsWindow)
+        self.btnSave = QPushButton(ProjectSettingsDialog)
         self.btnSave.setObjectName(u"btnSave")
 
         self.buttonRow.addWidget(self.btnSave)
 
-        self.btnCancel = QPushButton(ProjectSettingsWindow)
+        self.btnCancel = QPushButton(ProjectSettingsDialog)
         self.btnCancel.setObjectName(u"btnCancel")
 
         self.buttonRow.addWidget(self.btnCancel)
@@ -864,16 +864,16 @@ class Ui_ProjectSettings(object):
         self.verticalLayout.addLayout(self.buttonRow)
 
 
-        self.retranslateUi(ProjectSettingsWindow)
+        self.retranslateUi(ProjectSettingsDialog)
 
         self.tabWidget.setCurrentIndex(0)
 
 
-        QMetaObject.connectSlotsByName(ProjectSettingsWindow)
+        QMetaObject.connectSlotsByName(ProjectSettingsDialog)
     # setupUi
 
-    def retranslateUi(self, ProjectSettingsWindow):
-        ProjectSettingsWindow.setWindowTitle(QCoreApplication.translate("ProjectSettings", u"\u8bbe\u7f6e", None))
+    def retranslateUi(self, ProjectSettingsDialog):
+        ProjectSettingsDialog.setWindowTitle(QCoreApplication.translate("ProjectSettings", u"\u8bbe\u7f6e", None))
         self.cbxEnableAcronym.setText(QCoreApplication.translate("ProjectSettings", u"\u542f\u7528\u7f29\u5199\u89c4\u8303", None))
 #if QT_CONFIG(tooltip)
         self.cbxEnableAcronym.setToolTip(QCoreApplication.translate("ProjectSettings", u"\u542f\u7528\u540e\uff0c\u521b\u5efa/\u91cd\u547d\u540d\u5bf9\u8c61\u65f6\u6309\u300c\u5206\u7c7b\u547d\u540d\u4e0e\u989c\u8272\u300d\u8868\u5728\u5206\u7c7b\u5168\u540d\u4e0e\u7f29\u5199\u4e4b\u95f4\u8f6c\u6362\uff08\u5982 Character \u8f6c\u6210 CHR\uff09\uff1b\u5173\u95ed\u540e\u6240\u6709\u7f29\u5199\u8f6c\u6362\u76f4\u63a5\u8df3\u8fc7\u3002", None))

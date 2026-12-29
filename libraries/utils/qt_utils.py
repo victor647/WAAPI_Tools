@@ -39,6 +39,8 @@ def auto_adjust_window_width(
     extra_padding: int = 12,
     resize_columns: bool = True,
     resize_window: bool = True,
+    max_column_widths: dict[int, int] | None = None,
+    stretch_columns: set[int] | None = None,
 ) -> None:
     if not table:
         return
@@ -57,51 +59,64 @@ def auto_adjust_window_width(
     metrics = table.fontMetrics()
     row_count = model.rowCount()
     col_count = header.count()
+    stretch_columns = {c for c in (stretch_columns or set()) if 0 <= c < col_count and not table.isColumnHidden(c)}
 
     columns_width = 0
     for col in range(col_count):
-        if not table.isColumnHidden(col):
-            header_val = model.headerData(col, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
-            header_text = str(header_val) if header_val is not None else ""
+        if table.isColumnHidden(col):
+            continue
+        if col in stretch_columns:
+            # 该列由 Stretch 撑满剩余宽度，不参与内容宽度累加
+            continue
+        header_val = model.headerData(col, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
+        header_text = str(header_val) if header_val is not None else ""
 
-            if is_path_column(header_text):
-                # 隐藏根目录开启时路径精简，保持 300px 紧凑宽度；未开启隐藏根目录时前缀带有较长根目录，合理展开避免只能看到最左侧
-                from data import user_config
-                if user_config.get_tool_path_hide_root():
-                    max_col_width = PATH_COLUMN_DEFAULT_WIDTH
-                else:
-                    content_w = metrics.horizontalAdvance(header_text) + padding
-                    for row in range(row_count):
-                        if table.isRowHidden(row):
-                            continue
-                        index = model.index(row, col)
-                        display_val = model.data(index, Qt.ItemDataRole.DisplayRole)
-                        display_text = str(display_val) if display_val is not None else ""
-                        w = metrics.horizontalAdvance(display_text) + padding
-                        if w > content_w:
-                            content_w = w
-                    max_col_width = max(PATH_COLUMN_DEFAULT_WIDTH, min(content_w, 480))
+        if is_path_column(header_text):
+            # 隐藏根目录开启时路径精简，保持 300px 紧凑宽度；未开启隐藏根目录时前缀带有较长根目录，合理展开避免只能看到最左侧
+            from data import user_config
+            if user_config.get_tool_path_hide_root():
+                max_col_width = PATH_COLUMN_DEFAULT_WIDTH
             else:
-                max_col_width = metrics.horizontalAdvance(header_text) + padding
-
-                # 严格使用 DisplayRole 获取展示文本，确保非路径列按实际展示长度测量
+                content_w = metrics.horizontalAdvance(header_text) + padding
                 for row in range(row_count):
                     if table.isRowHidden(row):
                         continue
                     index = model.index(row, col)
                     display_val = model.data(index, Qt.ItemDataRole.DisplayRole)
                     display_text = str(display_val) if display_val is not None else ""
-
                     w = metrics.horizontalAdvance(display_text) + padding
-                    if model.data(index, Qt.ItemDataRole.CheckStateRole) is not None:
-                        w += 22
-                    if w > max_col_width:
-                        max_col_width = w
+                    if w > content_w:
+                        content_w = w
+                max_col_width = max(PATH_COLUMN_DEFAULT_WIDTH, min(content_w, 480))
+        else:
+            max_col_width = metrics.horizontalAdvance(header_text) + padding
 
-            if resize_columns:
-                header.setSectionResizeMode(col, QHeaderView.ResizeMode.Interactive)
-                header.resizeSection(col, max_col_width)
-            columns_width += max_col_width
+            # 严格使用 DisplayRole 获取展示文本，确保非路径列按实际展示长度测量
+            for row in range(row_count):
+                if table.isRowHidden(row):
+                    continue
+                index = model.index(row, col)
+                display_val = model.data(index, Qt.ItemDataRole.DisplayRole)
+                display_text = str(display_val) if display_val is not None else ""
+
+                w = metrics.horizontalAdvance(display_text) + padding
+                if model.data(index, Qt.ItemDataRole.CheckStateRole) is not None:
+                    w += 22
+                if w > max_col_width:
+                    max_col_width = w
+
+        if max_column_widths and col in max_column_widths:
+            # 超过上限时截断默认宽度；仍用 Interactive 模式，允许用户手动拖宽超过上限
+            max_col_width = min(max_col_width, max_column_widths[col])
+
+        if resize_columns:
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.Interactive)
+            header.resizeSection(col, max_col_width)
+        columns_width += max_col_width
+
+    if resize_columns:
+        for col in stretch_columns:
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
 
     if columns_width <= 0:
         return

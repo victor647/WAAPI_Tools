@@ -16,8 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QHBoxLayout, QPushButton, QSizePolicy, QSpacerItem,
-    QVBoxLayout, QWidget)
+    QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
+    QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
 
 from libraries.widgets.multi_select_combo import MultiSelectCombo
 
@@ -25,7 +25,7 @@ class Ui_AdvancedFind(object):
     def setupUi(self, AdvancedFindWindow):
         if not AdvancedFindWindow.objectName():
             AdvancedFindWindow.setObjectName(u"AdvancedFindWindow")
-        AdvancedFindWindow.resize(340, 96)
+        AdvancedFindWindow.resize(340, 260)
         AdvancedFindWindow.setMinimumSize(QSize(340, 0))
         self.verticalLayout = QVBoxLayout(AdvancedFindWindow)
         self.verticalLayout.setSpacing(4)
@@ -83,6 +83,41 @@ class Ui_AdvancedFind(object):
 
         self.verticalLayout.addLayout(self.layoutFindChildType)
 
+        self.layoutWaplLabel = QHBoxLayout()
+        self.layoutWaplLabel.setSpacing(4)
+        self.layoutWaplLabel.setObjectName(u"layoutWaplLabel")
+        self.layoutWaplLabel.setContentsMargins(0, 0, 0, 0)
+        self.btnWaplHelp = QPushButton(AdvancedFindWindow)
+        self.btnWaplHelp.setObjectName(u"btnWaplHelp")
+        self.btnWaplHelp.setMinimumSize(QSize(24, 24))
+        self.btnWaplHelp.setMaximumSize(QSize(24, 24))
+
+        self.layoutWaplLabel.addWidget(self.btnWaplHelp)
+
+        self.lblWapl = QLabel(AdvancedFindWindow)
+        self.lblWapl.setObjectName(u"lblWapl")
+
+        self.layoutWaplLabel.addWidget(self.lblWapl)
+
+        self.waplLabelSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.layoutWaplLabel.addItem(self.waplLabelSpacer)
+
+        self.btnWaplQuery = QPushButton(AdvancedFindWindow)
+        self.btnWaplQuery.setObjectName(u"btnWaplQuery")
+
+        self.layoutWaplLabel.addWidget(self.btnWaplQuery)
+
+
+        self.verticalLayout.addLayout(self.layoutWaplLabel)
+
+        self.pteWaplQuery = QPlainTextEdit(AdvancedFindWindow)
+        self.pteWaplQuery.setObjectName(u"pteWaplQuery")
+        self.pteWaplQuery.setMinimumSize(QSize(0, 60))
+        self.pteWaplQuery.setMaximumSize(QSize(16777215, 90))
+
+        self.verticalLayout.addWidget(self.pteWaplQuery)
+
         self.verticalSpacer = QSpacerItem(20, 10, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
         self.verticalLayout.addItem(self.verticalSpacer)
@@ -106,5 +141,13 @@ class Ui_AdvancedFind(object):
 
         self.btnFindProperty.setText(QCoreApplication.translate("AdvancedFind", u"\u67e5\u627e\u5bf9\u5e94\u5c5e\u6027\u5f15\u7528\u7684\u5bf9\u8c61", None))
         self.btnFindChildType.setText(QCoreApplication.translate("AdvancedFind", u"\u67e5\u627e\u7279\u5b9a\u7c7b\u578b\u7684\u5b50\u5bf9\u8c61", None))
+#if QT_CONFIG(tooltip)
+        self.btnWaplHelp.setToolTip(QCoreApplication.translate("AdvancedFind", u"\u6253\u5f00 Wwise \u5b98\u65b9 WAQL \u8bf4\u660e", None))
+#endif // QT_CONFIG(tooltip)
+        self.btnWaplHelp.setStyleSheet(QCoreApplication.translate("AdvancedFind", u"QPushButton { padding: 0px; }", None))
+        self.btnWaplHelp.setText(QCoreApplication.translate("AdvancedFind", u"?", None))
+        self.lblWapl.setText(QCoreApplication.translate("AdvancedFind", u"WAQL \u67e5\u8be2", None))
+        self.btnWaplQuery.setText(QCoreApplication.translate("AdvancedFind", u"\u6267\u884c WAQL \u67e5\u627e", None))
+        self.pteWaplQuery.setPlaceholderText(QCoreApplication.translate("AdvancedFind", u"from type Sound where @Volume < 0", None))
     # retranslateUi
 

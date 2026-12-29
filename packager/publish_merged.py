@@ -35,7 +35,13 @@ from pathlib import Path
 _PACKAGER_DIR = Path(__file__).resolve().parent
 ROOT = _PACKAGER_DIR.parent
 # 默认发布目录：与 Wwise 工程的 Add-ons/Commands 同级，菜单通过 ../waapi-tools 相对引用
-DEFAULT_DEST = Path("G:/H74_Wwise/S2_Dev/dm130/Add-ons/waapi-tools")
+DEFAULT_DESTS = [
+    Path("G:/H74_Wwise/S2_Dev/dm130/Add-ons/waapi-tools"),
+    Path("G:/H74_Wwise/S3_Dev/dm130/Add-ons/waapi-tools"),
+    Path("G:/H74_Wwise/S4_Dev/dm130/Add-ons/waapi-tools"),
+    Path("G:/H74_Wwise/SN_Dev/dm130/Add-ons/waapi-tools"),
+]
+DEFAULT_DEST = DEFAULT_DESTS[0]
 
 _DIST = _PACKAGER_DIR / "dist"
 GUI_APP = _DIST / "WAAPI_Tools"
@@ -43,6 +49,11 @@ MCP_APP = _DIST / "WaapiMCP"
 # skill 源目录（整目录复制：SKILL.md + reference.md）
 MCP_WORKFLOW_SKILL_SRC_DIR = ROOT / ".agents" / "skills" / "wwise-waapi"
 MCP_WORKFLOW_SKILL_REL_DIR = Path("waapi-mcp-workflows")
+# MCP 工具 schema JSON（package_mcp.py 生成在 dist/WaapiMCP/ 下，发布时放到 exe 同级）
+MCP_SCHEMA_FILE_NAME = "mcp_tools_schema.json"
+# AI 助手技能文档目录（仓库根 skills/，发布时整目录独立拷贝到 <dest>/_internal/skills）
+AI_SKILLS_SRC_DIR = ROOT / "skills"
+AI_SKILLS_REL_DIR = Path("_internal") / "skills"
 # 目标文件被占用时改名让位所用的标记（用于事后清理遗留文件）
 ASIDE_MARKER = ".publishold-"
 # 覆盖目标前的重试次数与间隔，用于等待杀毒/索引等短暂占用释放
@@ -176,11 +187,11 @@ def _force_remove(path: Path) -> None:
     path.unlink()
 
 
-def _resolve_dest(path_arg: Path | None) -> Path:
+def _resolve_dests(path_arg: Path | None) -> list[Path]:
     if path_arg is None:
-        return DEFAULT_DEST
+        return list(DEFAULT_DESTS)
     p = Path(path_arg)
-    return p.resolve() if p.is_absolute() else (ROOT / p).resolve()
+    return [p.resolve() if p.is_absolute() else (ROOT / p).resolve()]
 
 
 def _merge_tree(src: Path, dst: Path) -> None:
@@ -239,6 +250,15 @@ def merge_onedir(
             print(f"[dry-run] 将复制 MCP 工作流 SKILL: {MCP_WORKFLOW_SKILL_SRC_DIR} -> {skill_dst}", flush=True)
         elif copy_skill:
             print(f"[dry-run] 跳过 SKILL（源不存在）: {MCP_WORKFLOW_SKILL_SRC_DIR}", flush=True)
+        schema_src = mcp_app_dir / MCP_SCHEMA_FILE_NAME
+        if schema_src.is_file():
+            print(f"[dry-run] 将复制 MCP 工具 schema: {schema_src} -> {dest / MCP_SCHEMA_FILE_NAME}", flush=True)
+        else:
+            print(f"[dry-run] 未找到 MCP 工具 schema: {schema_src}", flush=True)
+        if AI_SKILLS_SRC_DIR.is_dir():
+            print(f"[dry-run] 将复制 AI 技能目录: {AI_SKILLS_SRC_DIR} -> {dest / AI_SKILLS_REL_DIR}", flush=True)
+        else:
+            print(f"[dry-run] 跳过 AI 技能目录（源不存在）: {AI_SKILLS_SRC_DIR}", flush=True)
         return
 
     dest.mkdir(parents=True, exist_ok=True)
@@ -274,6 +294,26 @@ def merge_onedir(
         shutil.copytree(gi, out_i)
         _merge_tree(mi, out_i)
         print(f"已合并 _internal: {gi} + {mi} -> {out_i}", flush=True)
+
+    # MCP 工具 schema JSON：与 WaapiMCP.exe 同级（静态文件，即使 MCP 正在运行也可更新）
+    schema_src = mcp_app_dir / MCP_SCHEMA_FILE_NAME
+    if schema_src.is_file():
+        _copy_file(schema_src, dest / MCP_SCHEMA_FILE_NAME, side="MCP")
+        print(f"已复制 MCP 工具 schema: {schema_src} -> {dest / MCP_SCHEMA_FILE_NAME}", flush=True)
+    else:
+        print(f"提示：未找到 MCP 工具 schema（{schema_src}），跳过；请先用新版 package_mcp.py 重新构建", flush=True)
+
+    # AI 助手技能目录：独立拷贝仓库 skills/ -> <dest>/_internal/skills（与打包进 exe 的副本保持同步）
+    if AI_SKILLS_SRC_DIR.is_dir():
+        ai_skills_dst = dest / AI_SKILLS_REL_DIR
+        ai_skills_dst.mkdir(parents=True, exist_ok=True)
+        skipped_skill_files = _update_tree(AI_SKILLS_SRC_DIR, ai_skills_dst)
+        skill_count = sum(1 for f in AI_SKILLS_SRC_DIR.rglob("*") if f.is_file())
+        print(f"已复制 AI 技能目录: {AI_SKILLS_SRC_DIR} -> {ai_skills_dst}（{skill_count} 个文件）", flush=True)
+        if skipped_skill_files:
+            print(f"注意：{len(skipped_skill_files)} 个技能文件被占用，本次保留旧文件", flush=True)
+    else:
+        print(f"提示：未找到 AI 技能目录（{AI_SKILLS_SRC_DIR}），跳过", flush=True)
 
     if copy_skill:
         if MCP_WORKFLOW_SKILL_SRC_DIR.is_dir():
@@ -317,7 +357,7 @@ def main() -> int:
         type=Path,
         default=None,
         metavar="DIR",
-        help=f"发布目录（默认 {DEFAULT_DEST}，Wwise Add-ons 相对引用目录）",
+        help=f"发布目录（默认同时发布到 {', '.join(str(p) for p in DEFAULT_DESTS)}）",
     )
     parser.add_argument(
         "--gui-dir",
@@ -344,11 +384,12 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    dest = _resolve_dest(args.dest)
+    dests = _resolve_dests(args.dest)
     gui_d = Path(args.gui_dir) if args.gui_dir else GUI_APP
     mcp_d = Path(args.mcp_dir) if args.mcp_dir else MCP_APP
 
-    print(f"目标目录: {dest}", flush=True)
+    for dest in dests:
+        print(f"目标目录: {dest}", flush=True)
     print(f"源 GUI: {gui_d}", flush=True)
     print(f"源 MCP: {mcp_d}", flush=True)
 
@@ -370,7 +411,9 @@ def main() -> int:
         print(f"本次发布版本：{meta['version']}", flush=True)
 
     try:
-        merge_onedir(gui_d.resolve(), mcp_d.resolve(), dest.resolve(), args.dry_run, copy_skill)
+        for dest in dests:
+            print(f"\n--- 正在发布到: {dest} ---", flush=True)
+            merge_onedir(gui_d.resolve(), mcp_d.resolve(), dest.resolve(), args.dry_run, copy_skill)
     except FileNotFoundError as e:
         print(e, file=sys.stderr)
         return 1
@@ -390,7 +433,8 @@ def main() -> int:
         return 1
 
     if not args.dry_run:
-        print(f"\nDone. 已写入: {dest}", flush=True)
+        for dest in dests:
+            print(f"\nDone. 已写入: {dest}", flush=True)
         if meta is not None:
             commit_build(meta)
             print(f"已递增版本号：{meta['version']}", flush=True)

@@ -499,7 +499,7 @@ Boss        包含 Boss
       <item>
        <widget class="QLineEdit" name="ledAiPrompt">
         <property name="placeholderText">
-         <string>输入指令让 AI 处理表格中的对象，例如：把列表里所有 Sound 改为全小写命名（Enter 发送）</string>
+         <string>输入你的需求，AI会告诉你应该使用哪些工具，如何操作</string>
         </property>
        </widget>
       </item>

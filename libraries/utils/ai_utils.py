@@ -246,7 +246,7 @@ def chat_completion(
         if tools:
             payload["tools"] = _to_anthropic_tools(tools)
         data = _post_json(connection["chat_url"], payload, headers, timeout)
-        return {"message": _parse_anthropic_message(data)}
+        return {"message": _parse_anthropic_message(data), "usage": data.get("usage") or {}}
 
     payload = {"messages": messages}
     if model:
@@ -259,7 +259,7 @@ def chat_completion(
         message = data["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as e:
         raise AIChatError(f"AI 服务响应缺少 choices/message 字段：{str(data)[:300]}") from e
-    return {"message": message}
+    return {"message": message, "usage": data.get("usage") or {}}
 
 
 def list_models(connection: dict, api_key: str = "", timeout: float = 10.0) -> list[str]:

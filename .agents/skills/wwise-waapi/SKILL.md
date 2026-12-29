@@ -9,17 +9,18 @@ description: Use for WAAPI_Tools tasks that automate Wwise — in the software's
 
 - `libraries/tool_registry.py`：中立工具注册表（`name / description / parameters / handler / mutating`），
   不依赖 Qt 与 fastmcp；`libraries/wwise_tool_catalog.py` 是原 MCP 薄封装迁入的实现。
-  两者合计约 113 个后台工具，AI 助手与 MCP **同源同名**。
-- 工具带 `group`：`core` 常驻；SoundBank / 本地化 / RTPC 效果 / 源文件 / WWU 读取 / 自动转码 / 高级脚本
-  默认收起，AI 用 `load_tools` 按需加载（MCP 仍一次暴露全部）。
-- `waapi_mcp/registry_mcp_tools.py`：把注册表工具批量注册为 MCP tool（`WaapiMCP.exe`）；
-  `run_wwise_script` 受 `ai.enable_script_tool` 控制，默认不注册。
+  两者合计 172 个工具，AI 助手与 MCP **同源同名**。
+- 工具按「要操作的对象类型」分组：`core` 常驻（MCP/工具元信息 + 工具结果聚合）；reference（上下级/引用关系）/ property（属性/备注/启用/颜色）/ manipulation（创建/移动/复制/改名/删除）/ search（查找对象）/ command（界面命令/撤销/UI）/ event /
+  container / audio_source / localization（语言/本地化）/ mixing / rtpc / soundbank / convention（工程规范）/ project / stats / profiler /
+  auto_compression / work_unit / import_export / advanced 默认收起，AI 与 MCP 都用 `load_tools(group=...)` 按需加载。
+- `waapi_mcp/registry_mcp_tools.py`：启动只注册 core 分组为 MCP tool（`WaapiMCP.exe`）；`load_tools(group)`
+  时把该组工具动态 add_tool 并发 `tools/list_changed` 通知。
 - 软件内 AI 助手：注册表工具 + AI 专用工具（表格 / 大结果文件 / `gui_*` / 脚本）。
 - GUI 手动工具：直接调用 `libraries/utils/wwise/*_utils.py`。
 - 业务代码优先 `from libraries.utils.wwise import waapi_utils`（传 `WwiseObject` / `WwiseObjectType`）；
   只有 MCP 薄封装或底层改动才直接用 `WAAPIClient`（`libraries/waapi_client.py`，dict 层）。
 - `WAAPIClient` 内部用锁串行化 `call`（界面/批处理/AI 共用一条 websocket），不要依赖并发调用。
-- 工具可声明 `needs_waapi=False`（如 `read_work_unit`、`get_guidelines`、`get_tool_*`、分组工具）；
+- 工具可声明 `needs_waapi=False`（如 `get_guidelines`、`get_tool_*`、分组工具）；
   MCP 侧对这类工具不会先连接 Wwise。
 
 ## 工具发现（MCP / 外部 Agent 必读）
@@ -28,7 +29,7 @@ description: Use for WAAPI_Tools tasks that automate Wwise — in the software's
 
 1. `get_guidelines`：会话开始时调用一次，返回完整使用指南（路由、安全约定、WAQL、2025+ 兼容）。
 2. `list_tool_groups`：查看可用的专业分组与工具名。
-3. `load_tools(group=...)`：加载分组（仅 AI 侧生效；MCP 已暴露全部工具）。
+3. `load_tools(group=...)`：按对象类型加载分组（AI 与 MCP 都生效；MCP 加载后动态注册该组工具并通知客户端刷新）。
 4. `get_tool_examples(name, keywords)`：看真实调用示例。
 5. `get_tool_schema(name)` / `get_tool_reference(name)`：看参数、输出 schema 与深文档。
 
@@ -52,14 +53,13 @@ description: Use for WAAPI_Tools tasks that automate Wwise — in the software's
 | 对象详情 / 备注 / 启用状态 | `get_objects_info` | 备注、Inclusion 等 |
 | 子级或全部后代 | `get_children(object_ids, recursive, limit)` | `recursive=true` 一次取全量 |
 | 指定类型的后代 | `get_descendants_of_type(object_ids, child_type, include_path, limit)` | Wwise 侧按类型过滤，最省数据 |
-| 谁引用了对象 | `get_references(object_ids)` | Event 通过 EventAction(Action) 引用 |
-| 被 Event 引用计数 | `check_event_references(object_ids)` | 已按 Action 口径封装 |
+| 谁引用了对象 | `get_object_references(object_ids)` | Event 通过 EventAction(Action) 引用 |
+| 被 Event 引用计数 | `get_object_references(object_ids, include_event_flag=true)` | 按 Action 口径封装，返回 referenced_by_event |
 | 按属性筛选（Volume/Pitch…） | `find_objects_by_property(object_ids, property_name, op, value, child_type?, scan_limit?)` | 与「属性查询」窗口同口径：逐对象 `get_object_properties`，某类型首次读不到即视为该类型无此属性，结果含 `types_without_property` |
 | 列表计数 / 分组 | `count_tool_items` / `group_tool_items` | 包裹任意返回列表的工具 |
 | 多步链式统计 | `aggregate_tool_chain(steps, group_by, min_count)` | 例：统计含 >1 个 MusicTrack 的 MusicSegment |
 | 任意 WAQL 查询（覆盖不了的场景） | `waql_query(waql, return_fields?, limit?)` | 支持 where/select/orderby/take、列表函数、返回表达式 |
-| 音频源与体积 | `get_audio_sources` / `calculate_audio_source_size` | 源文件路径、磁盘占用 |
-| 离线读取 WWU / 工程文件 | `read_work_unit(path, platform?, include_sources?, limit?)` | 不需要 Wwise/WAAPI；解析 `.wwu` 或工程根目录，返回对象数、音频源媒体 ID、有效 Conversion/循环/Render、编辑参数 |
+| 音频源与体积 | `get_audio_sources` / `media_size_stats` | 源文件路径、磁盘占用 |
 | 自动转码（长短音效分开转码） | `auto_compression_plan`（只读出方案）→ `auto_compression_apply`（改工程，需 `confirmed=true`） | 在 `auto_compression` 分组，AI 侧先 `load_tools("auto_compression")`；按 AudioFileSource 时长分档并改 OverrideConversion + Conversion |
 | 改名 / 备注 / 启用 / 颜色 | `rename_object` / `set_object_notes` / `set_object_inclusion` / `set_object_color` | |
 | 结构操作 | `create_parent` / `convert_to_type` / `split_underscore_to_folder` / `create_play_event` | |
@@ -124,10 +124,6 @@ from type Event select children select target
 - 大结果文件：`read_result_file` / `group_result_file`
 - 界面操作（等价于点按钮/菜单）：`gui_get_wwise_selection`、`gui_find_children`、`gui_find_parent`、
   `gui_set_filter`、`gui_open_window`、`gui_list_actions`、`gui_run_action`
-- 脚本：`run_wwise_script`（需设置里开启 `ai.enable_script_tool`；MCP 侧还要传 `confirmed=true`，AI 侧由修改策略处理；
-  受限命名空间：可用 `tools_api` / `api_names` / `help()`，禁止 `import os/sys/subprocess/inspect`，
-  循环与超时预算由 AST 注入）
-
 ## 代码侧函数速查（waapi_utils / *_utils）
 
 | 区域 | 函数 |

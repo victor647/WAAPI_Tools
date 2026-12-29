@@ -30,8 +30,8 @@
 ## MCP 工具来源
 
 - MCP（`WaapiMCP.exe`）暴露的工具全部来自 `libraries/tool_registry.py`，由
-  `waapi_mcp/registry_mcp_tools.py` 批量注册（同名同参数）；`run_wwise_script` 默认不注册，
-  需 `ai.enable_script_tool=true`。软件内 AI 另有一批专用工具（表格、结果文件、`gui_*`），MCP 不可用。
+  `waapi_mcp/registry_mcp_tools.py` 按分组懒加载注册（同名同参数，core 常驻、其余 load_tools 后动态加入）。
+  软件内 AI 另有一批专用工具（表格、结果文件、`gui_*`），MCP 不可用。
 
 ## RETURN_FIELDS
 
@@ -84,8 +84,8 @@ Override 开关：`OverrideOutput`、`OverrideGameAuxSends`、`OverrideUserAuxSe
 
 ## MCP 工具分组与发现
 
-- MCP 侧仍一次暴露全部工具；AI 侧只常驻 `core`，其余分组用 `load_tools(group=...)` 加载。
-- 分组：`auto_compression`、`soundbank`、`localization`、`rtpc_effects`、`source_files`、`advanced`。
+- AI 与 MCP 都只常驻 `core`（41 个：元工具 + 通用对象读写）；其余按要操作的对象类型分组，用 `load_tools(group=...)` 加载（MCP 侧动态注册该组工具并通知 tools/list_changed）。
+- 分组：`reference`（上下级/引用关系）、`property`（属性/备注/启用/颜色）、`manipulation`（创建/移动/复制/改名/删除）、`search`（查找对象）、`command`（界面命令/撤销/UI）、`event`、`container`、`audio_source`、`localization`（语言/本地化）、`mixing`、`rtpc`、`soundbank`、`convention`（工程规范）、`project`、`stats`、`profiler`、`auto_compression`、`work_unit`、`import_export`、`advanced`。
 - 发现工具：`get_guidelines`、`list_tool_groups`、`load_tools`、`get_tool_examples`、
   `get_tool_schema`、`get_tool_reference`；重点工具带 `output_schema` 与 `examples`。
 
@@ -105,4 +105,3 @@ Override 开关：`OverrideOutput`、`OverrideGameAuxSends`、`OverrideUserAuxSe
   `effective_conversion_pair(node_id)`、`effective_looping(node_id)`、`effective_render_signature(node_id)`、
   `path_of(node_id)`。
 - `media_id_for_platform(media_ids, platform)`：平台优先，其次无平台共享项、唯一项、大小写匹配。
-- 工具 `read_work_unit` 包装以上逻辑；`needs_waapi=False`，MCP 调用时不会先连接 Wwise。

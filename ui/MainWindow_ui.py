@@ -959,7 +959,7 @@ class Ui_MainWindow(object):
         self.lblAiAssistant.setText(QCoreApplication.translate("MainWindow", u"AI \u52a9\u624b", None))
         self.lblAiModelStatus.setText("")
         self.cbbAiModel.setPlaceholderText(QCoreApplication.translate("MainWindow", u"\u9009\u62e9\u6a21\u578b", None))
-        self.ledAiPrompt.setPlaceholderText(QCoreApplication.translate("MainWindow", u"\u8f93\u5165\u6307\u4ee4\u8ba9 AI \u5904\u7406\u8868\u683c\u4e2d\u7684\u5bf9\u8c61\uff0c\u4f8b\u5982\uff1a\u628a\u5217\u8868\u91cc\u6240\u6709 Sound \u6539\u4e3a\u5168\u5c0f\u5199\u547d\u540d\uff08Enter \u53d1\u9001\uff09", None))
+        self.ledAiPrompt.setPlaceholderText(QCoreApplication.translate("MainWindow", u"\u8f93\u5165\u4f60\u7684\u9700\u6c42\uff0cAI\u4f1a\u544a\u8bc9\u4f60\u5e94\u8be5\u4f7f\u7528\u54ea\u4e9b\u5de5\u5177\uff0c\u5982\u4f55\u64cd\u4f5c", None))
         self.btnAiSend.setText(QCoreApplication.translate("MainWindow", u"\u53d1\u9001\u7ed9 AI", None))
         self.btnAiStop.setText(QCoreApplication.translate("MainWindow", u"\u505c\u6b62", None))
 #if QT_CONFIG(tooltip)

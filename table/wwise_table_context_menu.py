@@ -9,13 +9,13 @@ from objects.wwise_object import WwiseObject, WwiseObjectType
 
 # 打开 AudioSource 对应的音频预览窗口
 def preview_audio_source(obj: WwiseObject, parent=None):
-    from windows.audio_preview_window import AudioPreviewWindow
+    from windows.audio_preview_dialog import AudioPreviewDialog
 
     file_path = audio_source_utils.get_source_absolute_path(obj)
     if not file_path or not os.path.exists(file_path):
         Logger().warning(f"找不到源文件：{file_path}")
         return
-    AudioPreviewWindow(file_path, parent).show()
+    AudioPreviewDialog(file_path, parent).show()
 
 
 # 往菜单追加 Wwise 对象行的通用动作（在Wwise中选中 / AudioSource 预览）

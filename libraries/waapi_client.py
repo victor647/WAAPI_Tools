@@ -91,6 +91,13 @@ class WAAPIClient(metaclass=Singleton):
         'deviceID', 'volume', 'downstreamGain', 'voiceCount', 'effectCount', 'depth',
     ]
 
+    _on_connected_callbacks: list = []
+
+    @classmethod
+    def add_on_connected_callback(cls, callback) -> None:
+        if callback not in cls._on_connected_callbacks:
+            cls._on_connected_callbacks.append(callback)
+
     # 已经创建过的实例；未连接成功（构造抛异常）时返回 None，
     # 供关闭连接、查询连接状态等场景使用，避免再次触发构造与连接异常
     @classmethod
@@ -108,10 +115,26 @@ class WAAPIClient(metaclass=Singleton):
 
     # 获取Waapi客户端
     def connect(self) -> WaapiClient:
+        # Wwise 关闭或切换工程后，原 WaapiClient 的传输已断开，但对象本身还在；
+        # 只有丢掉旧连接重新创建，才能连接当前打开的工程。
+        if self.client is not None and not self.client.is_connected():
+            self.disconnect()
         if not self.client:
             self.client = WaapiClient(url=f'ws://127.0.0.1:{self.port}/waapi')
             self._lock_client_calls()
+            # 新连接对应（可能是新的）工程，旧的工程路径/版本缓存必须失效。
+            project_utils.clear_project_cache()
+            for cb in list(self._on_connected_callbacks):
+                try:
+                    cb()
+                except Exception as e:
+                    Logger().debug(f"WAAPI 连接回调执行失败: {e}")
         return self.client
+
+    # 丢弃当前连接并重新连接，供 Wwise 重启或切换工程后在不重启进程的情况下使用
+    def reconnect(self, timeout: float = 2.0) -> WaapiClient:
+        self.disconnect(timeout=timeout)
+        return self.connect()
 
     # 串行化 WAAPI 调用，避免多线程并发使用同一 websocket 导致的原生崩溃
     def _lock_client_calls(self) -> None:
@@ -581,7 +604,7 @@ class WAAPIClient(metaclass=Singleton):
 
     # 按配置的分页大小执行 object.get，直到取完（range 被忽略时靠去重保护退出）
     # 分页范围必须放在 transform 步骤里：部分 Wwise 版本（如 2023.1）不接受顶层 range，会直接报错
-    def _paged_object_query(self, base_args: dict, return_fields: list = None) -> list[dict]:
+    def _paged_object_query(self, base_args: dict, return_fields: list = None, options_extra: dict = None) -> list[dict]:
         objects: list[dict] = []
         seen_ids: set = set()
         interval = user_config.get_tool_page_size()
@@ -593,6 +616,8 @@ class WAAPIClient(metaclass=Singleton):
         while True:
             get_args = dict(base_args)
             get_args['options'] = {'return': requested_fields}
+            if options_extra:
+                get_args['options'].update(options_extra)
             # 已有 transform 步骤的查询（如后代回退查询）在其后追加分页范围，不要覆盖
             get_args['transform'] = list(base_args.get('transform') or []) + [{'range': [index * interval, interval]}]
             result = self.client.call('ak.wwise.core.object.get', get_args)
@@ -607,12 +632,20 @@ class WAAPIClient(metaclass=Singleton):
         return objects
 
     # 通用 WAQL 查询入口：只读，等价于 ak.wwise.core.object.get + waql
-    def get_objects_by_waql(self, waql: str, return_fields: list = None) -> list[dict]:
+    def get_objects_by_waql(self, waql: str, return_fields: list = None, platform: str = None,
+                            language: str = None) -> list[dict]:
         if not self.client or not (waql or "").strip():
             return []
         # 通用查询是逃生口：不再额外吞异常。底层 WAMP 错误由 waapi-client 记录（通常返回 None），
         # 若底层选择抛出，异常会原样传给调用方。
-        return self._paged_object_query({'waql': str(waql).strip()}, return_fields=return_fields)
+        options_extra = {}
+        if platform:
+            options_extra['platform'] = str(platform)
+        if language:
+            options_extra['language'] = str(language)
+        return self._paged_object_query(
+            {'waql': str(waql).strip()}, return_fields=return_fields,
+            options_extra=options_extra or None)
 
     # 获取整个Wwise工程所有对象
     def get_global_objects(self) -> list[dict]:
